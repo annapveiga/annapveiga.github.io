@@ -12,8 +12,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600;700;800&display=swap" rel="stylesheet">
     <!-- Lucide Icons -->
     <script src="https://unpkg.com/lucide@latest"></script>
-    <!-- SheetJS (XLSX) para gerar arquivo multi-abas compatível 100% com Google Planilhas -->
-    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <!-- SheetJS com suporte a estilos visuais (cores, bordas, larguras) para Google Planilhas / XLSX -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 
     <style>
         body {
@@ -59,10 +59,6 @@
 
             <!-- Controls & Saved Sessions -->
             <div class="flex items-center gap-2">
-                <span id="autosave-indicator" class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800/80 border border-slate-700/80 text-[11px] font-medium text-emerald-300">
-                    <i data-lucide="hard-drive" class="w-3.5 h-3.5 text-emerald-400"></i>
-                    <span>Salvo no navegador</span>
-                </span>
                 <button onclick="openSavedSessionsModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer">
                     <i data-lucide="folder-clock" class="w-4 h-4 text-teal-400"></i>
                     <span>Plantões Salvos (<span id="saved-count">0</span>)</span>
@@ -91,12 +87,12 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Nome / Código do Plantão *</label>
-                        <input type="text" id="meta-shift-name" value="Plantão 01 - UTI Geral" placeholder="Ex: UTI Adulto - Dia 1" 
+                        <input type="text" id="meta-shift-name" oninput="updateAllUI()" value="Plantão 01 - UTI Geral" placeholder="Ex: UTI Adulto - Dia 1" 
                             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Turno</label>
-                        <select id="meta-shift-period" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
+                        <select id="meta-shift-period" onchange="updateAllUI()" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500 bg-white">
                             <option value="Manhã (06h30)">Manhã (06h30)</option>
                             <option value="Noite (18h30)">Noite (18h30)</option>
                         </select>
@@ -107,19 +103,19 @@
                 <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 items-end">
                     <div class="lg:col-span-6">
                         <label for="meta-observed-nurse" class="block text-xs font-semibold text-slate-600 mb-1">Enfermeiro a ser observado</label>
-                        <input type="text" id="meta-observed-nurse" placeholder="Ex: Enf. Nome Sobrenome" 
+                        <input type="text" id="meta-observed-nurse" oninput="updateAllUI()" placeholder="Ex: Enf. Nome Sobrenome" 
                             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
 
                     <div class="lg:col-span-6 grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <label for="meta-tcle-signed" class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 cursor-pointer select-none min-h-[38px]">
-                            <input type="checkbox" id="meta-tcle-signed" 
+                            <input type="checkbox" id="meta-tcle-signed" onchange="updateAllUI()"
                                 class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
                             <span class="text-xs font-semibold text-slate-700">Assinou o TCLE</span>
                         </label>
 
                         <label for="meta-characterization-done" class="flex items-center gap-2.5 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-slate-50 cursor-pointer select-none min-h-[38px]">
-                            <input type="checkbox" id="meta-characterization-done" 
+                            <input type="checkbox" id="meta-characterization-done" onchange="updateAllUI()"
                                 class="w-4 h-4 rounded border-slate-300 text-teal-600 focus:ring-teal-500">
                             <span class="text-xs font-semibold text-slate-700">Caracterização realizada</span>
                         </label>
@@ -130,22 +126,22 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Data da Observação</label>
-                        <input type="date" id="meta-date" 
+                        <input type="date" id="meta-date" onchange="updateAllUI()"
                             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Pesquisador / Observador</label>
-                        <input type="text" id="meta-observer" placeholder="Ex: Enf. Pesquisador" 
+                        <input type="text" id="meta-observer" oninput="updateAllUI()" placeholder="Ex: Enf. Pesquisador" 
                             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Hora de Início</label>
-                        <input type="time" id="meta-start-hour"
+                        <input type="time" id="meta-start-hour" onchange="updateAllUI()"
                             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                     <div>
                         <label class="block text-xs font-semibold text-slate-600 mb-1">Hora de Término</label>
-                        <input type="time" id="meta-end-hour"
+                        <input type="time" id="meta-end-hour" onchange="updateAllUI()"
                             class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                     </div>
                 </div>
@@ -154,36 +150,38 @@
 
         <!-- 2. INFORMAÇÕES DA UNIDADE / CENÁRIO DO PLANTÃO -->
         <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4 sm:p-5">
-            <div class="flex items-center justify-between mb-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <div class="flex items-center gap-2">
                     <i data-lucide="hospital" class="w-5 h-5 text-teal-600"></i>
                     <h2 class="text-sm font-bold uppercase tracking-wider text-slate-700">2. Informações da Unidade / Cenário do Plantão</h2>
                 </div>
-                <span class="text-xs font-medium text-slate-400">Referente à data e horário da observação</span>
+                <div class="flex items-center gap-3 text-xs">
+                    <span id="live-occupancy-badge" class="px-2.5 py-0.5 rounded-full bg-teal-50 text-teal-700 font-semibold border border-teal-200">Taxa de Ocupação: --</span>
+                </div>
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 <div>
                     <label for="unit-total-beds" class="block text-xs font-semibold text-slate-600 mb-1">Número de leitos</label>
-                    <input type="number" id="unit-total-beds" min="0" step="1" placeholder="Ex: 20"
+                    <input type="number" id="unit-total-beds" oninput="updateUnitDerivedIndicators()" min="0" step="1" placeholder="Ex: 20"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
 
                 <div>
                     <label for="unit-admitted-patients" class="block text-xs font-semibold text-slate-600 mb-1">Número de pacientes internados</label>
-                    <input type="number" id="unit-admitted-patients" min="0" step="1" placeholder="Ex: 18"
+                    <input type="number" id="unit-admitted-patients" oninput="updateUnitDerivedIndicators()" min="0" step="1" placeholder="Ex: 18"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
 
                 <div>
                     <label for="unit-nurses-count" class="block text-xs font-semibold text-slate-600 mb-1">Número de enfermeiros de plantão</label>
-                    <input type="number" id="unit-nurses-count" min="0" step="1" placeholder="Ex: 3"
+                    <input type="number" id="unit-nurses-count" oninput="updateUnitDerivedIndicators()" min="0" step="1" placeholder="Ex: 3"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
 
                 <div>
                     <label for="unit-residents-count" class="block text-xs font-semibold text-slate-600 mb-1">Número de residentes/aprimorandos de plantão</label>
-                    <input type="number" id="unit-residents-count" min="0" step="1" placeholder="Ex: 2"
+                    <input type="number" id="unit-residents-count" oninput="updateUnitDerivedIndicators()" min="0" step="1" placeholder="Ex: 2"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-teal-500">
                 </div>
             </div>
@@ -245,7 +243,7 @@
                         <button id="btn-Stop-master" onclick="finishMasterSession()" disabled
                             class="hidden flex-1 min-w-[160px] items-center justify-center gap-2 bg-rose-600 hover:bg-rose-500 text-white font-bold py-3.5 px-5 rounded-xl shadow-lg shadow-rose-600/20 transition cursor-pointer">
                             <i data-lucide="check-circle-2" class="w-5 h-5"></i>
-                            <span>Encerrar Plantão e Gerar Google Planilhas</span>
+                            <span>Encerrar Plantão e Gerar Planilha</span>
                         </button>
 
                         <button onclick="confirmResetSession()" title="Zerar cronômetro atual"
@@ -481,50 +479,64 @@
             </div>
         </section>
 
-        <!-- 5. PLANILHA DE REGISTROS E EXPORTAÇÃO PARA O GOOGLE PLANILHAS -->
-        <section id="google-sheets-export-section" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
-            <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+        <!-- 5. PLANILHA DE REGISTROS E EXPORTAÇÃO PARA GOOGLE PLANILHAS -->
+        <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-4 mb-5">
                 <div>
                     <div class="flex items-center gap-2">
-                        <i data-lucide="table-2" class="w-5 h-5 text-emerald-600"></i>
-                        <h2 class="text-base font-bold uppercase tracking-wider text-slate-800">4. Planilha Completa e Exportação para o Google Planilhas</h2>
+                        <i data-lucide="sheet" class="w-5 h-5 text-emerald-600"></i>
+                        <h2 class="text-base font-bold uppercase tracking-wider text-slate-800">4. Exportação Completa para Google Planilhas</h2>
                     </div>
-                    <p class="text-xs text-slate-500 mt-0.5">Todos os dados da pesquisa (Identificação, Unidade, Resumo de Tempos, Parcelas, Interrupções e Estatísticas por Tag) são organizados de forma clara e autoexplicativa.</p>
+                    <p class="text-xs text-slate-500 mt-0.5">Revise ou edite qualquer dado antes de exportar. Todos os campos do formulário, métricas e marcas temporais são incluídos.</p>
                 </div>
 
-                <!-- Botões de Exportação para Google Planilhas -->
-                <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="openManualEntryModal()" class="flex items-center gap-1.5 px-3 py-2.5 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
-                        <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i>
-                        <span>Inserir Marca Manual</span>
-                    </button>
-
-                    <button onclick="copyAllDataForGoogleSheets()" class="flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-teal-50 hover:bg-teal-100 border border-teal-300 text-xs font-bold text-teal-800 transition cursor-pointer">
-                        <i data-lucide="clipboard-paste" class="w-4 h-4 text-teal-700"></i>
-                        <span>Copiar para Colar no Google Planilhas</span>
-                    </button>
-
-                    <button onclick="exportForGoogleSheets()" class="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-sm transition cursor-pointer">
-                        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-                        <span>Baixar Arquivo p/ Google Planilhas (.XLSX)</span>
-                    </button>
-                </div>
+                <button onclick="openManualEntryModal()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700 transition cursor-pointer">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-blue-600"></i>
+                    <span>Inserir Marca Manual</span>
+                </button>
             </div>
 
-            <!-- Banner Explicativo de Como Abrir no Google Planilhas -->
-            <div class="mb-5 p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-start gap-2.5">
-                    <i data-lucide="info" class="w-4 h-4 text-emerald-700 shrink-0 mt-0.5"></i>
-                    <div class="text-xs text-emerald-950 leading-relaxed">
-                        <strong>Como abrir no Google Planilhas sem perder nenhum dado:</strong>
-                        Você pode clicar em <strong>"Baixar Arquivo p/ Google Planilhas (.XLSX)"</strong> e depois ir no <span class="underline font-semibold">Google Planilhas → Arquivo → Importar</span> (ele criará 4 abas organizadas automaticamente), ou clicar em <strong>"Copiar para Colar no Google Planilhas"</strong> e dar <kbd class="px-1.5 py-0.5 bg-white border border-emerald-300 rounded font-mono text-[11px]">Ctrl+V</kbd> na célula <span class="font-mono font-bold">A1</span> de uma planilha nova.
+            <!-- PAINEL DEDICADO DE EXPORTAÇÃO GOOGLE SHEETS -->
+            <div class="bg-gradient-to-br from-emerald-50 via-teal-50/60 to-slate-50 border border-emerald-200 rounded-2xl p-4 sm:p-5 mb-6">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div class="space-y-1 max-w-2xl">
+                        <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-600 text-white text-[11px] font-bold uppercase tracking-wider">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i> 100% dos Dados Preservados
+                        </div>
+                        <h3 class="text-sm sm:text-base font-bold text-slate-800">Pronto para abrir no Google Planilhas com 4 Abas Coloridas e Explicadas</h3>
+                        <p class="text-xs text-slate-600 leading-relaxed">
+                            Gera automaticamente: <strong>Aba 1 (Resumo Geral + Legenda de Origem)</strong>, <strong>Aba 2 (Linha do Tempo)</strong>, <strong>Aba 3 (Por Leito e Admissão)</strong> e <strong>Aba 4 (Ranking de Interrupções)</strong>. No Google Drive/Planilhas, use <em>Arquivo → Importar</em> ou cole direto na célula <strong>A1</strong>.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row lg:flex-col xl:flex-row flex-wrap items-stretch sm:items-center gap-2.5 shrink-0">
+                        <!-- Botão Principal: Baixar Arquivo Multi-Abas Formatado (.XLSX) -->
+                        <button onclick="exportToGoogleSheetsXLSX()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-xs font-bold text-white shadow-md shadow-emerald-600/20 transition cursor-pointer">
+                            <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
+                            <span>Baixar Arquivo p/ Google Planilhas (.XLSX)</span>
+                        </button>
+
+                        <!-- Botão Cópia Direta Tabular (TSV) -->
+                        <button onclick="copyForGoogleSheetsPaste()" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-300 text-xs font-bold text-emerald-800 shadow-xs transition cursor-pointer">
+                            <i data-lucide="clipboard-paste" class="w-4 h-4 text-emerald-600"></i>
+                            <span>Copiar para Colar no Google Planilhas</span>
+                        </button>
+
+                        <!-- Atalho Direto sheets.new -->
+                        <a href="https://sheets.new" target="_blank" rel="noopener noreferrer" onclick="copyForGoogleSheetsPaste(true)"
+                            class="flex items-center justify-center gap-1.5 px-3.5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-xs font-bold text-white transition cursor-pointer"
+                            title="Copia os dados e abre uma nova planilha em branco do Google">
+                            <i data-lucide="external-link" class="w-4 h-4 text-teal-400"></i>
+                            <span>Abrir sheets.new</span>
+                        </a>
                     </div>
                 </div>
-                <a href="https://sheets.new" target="_blank" rel="noopener noreferrer"
-                    class="shrink-0 inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-300 text-xs font-bold text-emerald-800 transition">
-                    <span>Abrir sheets.new</span>
-                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
-                </a>
+
+                <!-- Dica rápida para colagem -->
+                <div class="mt-3 pt-3 border-t border-emerald-200/70 flex items-center gap-1.5 text-xs text-slate-600">
+                    <i data-lucide="info" class="w-3.5 h-3.5 text-emerald-700 shrink-0"></i>
+                    <span>Dica: Ao clicar em <strong>Abrir sheets.new</strong>, os dados já vão copiados — basta apertar <strong>Ctrl+V</strong> na célula A1.</span>
+                </div>
             </div>
 
             <!-- Abas de Visualização da Planilha na Tela -->
@@ -537,9 +549,9 @@
                     class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer whitespace-nowrap">
                     2. Consolidado por Leito / Admissão (Bruto vs. Líquido)
                 </button>
-                <button onclick="switchTableTab('bytag')" id="tab-btn-bytag"
+                <button onclick="switchTableTab('byreason')" id="tab-btn-byreason"
                     class="px-4 py-2.5 text-xs font-bold border-b-2 border-transparent text-slate-500 hover:text-slate-700 transition cursor-pointer whitespace-nowrap">
-                    3. Resumo por Motivo de Interrupção (Tags)
+                    3. Ranking de Motivos de Interrupção
                 </button>
             </div>
 
@@ -555,7 +567,7 @@
                             <th class="py-3 px-3">Duração Bruta</th>
                             <th class="py-3 px-3">Tempo Útil (Líquido)</th>
                             <th class="py-3 px-3">Leito / Admissão / Tag</th>
-                            <th class="py-3 px-3">Descrição / Observação (Editável)</th>
+                            <th class="py-3 px-3">Descrição / NAS / Obs. (Editável)</th>
                             <th class="py-3 px-3 text-right">Ações</th>
                         </tr>
                     </thead>
@@ -586,20 +598,21 @@
                 </table>
             </div>
 
-            <!-- TABELA 3: CONSOLIDADO POR MOTIVO / TAG DE INTERRUPÇÃO -->
-            <div id="table-view-bytag" class="hidden overflow-x-auto">
+            <!-- TABELA 3: RANKING DE MOTIVOS DE INTERRUPÇÃO -->
+            <div id="table-view-byreason" class="hidden overflow-x-auto">
                 <table class="w-full text-left border-collapse">
                     <thead>
                         <tr class="bg-slate-50 border-y border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                            <th class="py-3 px-3">Motivo / Tag de Interrupção</th>
-                            <th class="py-3 px-3">Quantidade de Ocorrências</th>
-                            <th class="py-3 px-3">Tempo Total Perdido (MM:SS)</th>
-                            <th class="py-3 px-3">Tempo Total (Segundos)</th>
-                            <th class="py-3 px-3">% do Tempo Total de Interrupções (Z)</th>
-                            <th class="py-3 px-3">% do Tempo Total do Plantão (X)</th>
+                            <th class="py-3 px-3">Posição</th>
+                            <th class="py-3 px-3">Motivo / Tag da Interrupção</th>
+                            <th class="py-3 px-3">Ocorrências (Qtd.)</th>
+                            <th class="py-3 px-3">Tempo Total Perdido</th>
+                            <th class="py-3 px-3">Média por Ocorrência</th>
+                            <th class="py-3 px-3">% sobre Tempo Z</th>
+                            <th class="py-3 px-3">% sobre Tempo Total X</th>
                         </tr>
                     </thead>
-                    <tbody id="bytag-tbody" class="divide-y divide-slate-200 text-sm">
+                    <tbody id="byreason-tbody" class="divide-y divide-slate-200 text-sm">
                         <!-- Preenchido via JS -->
                     </tbody>
                 </table>
@@ -607,11 +620,8 @@
 
             <!-- Rodapé Síntese da Planilha -->
             <div class="mt-6 bg-slate-900 text-slate-100 rounded-xl p-4 sm:p-5 border border-slate-800">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Relatório Textual Completo (Com Todos os Dados da Coleta)</span>
-                    <button onclick="copySummaryToClipboard()" class="text-xs text-teal-300 hover:underline flex items-center gap-1 cursor-pointer">
-                        <i data-lucide="clipboard-copy" class="w-3.5 h-3.5"></i> Copiar relatório textual
-                    </button>
+                <div class="mb-2">
+                    <span class="text-xs font-bold uppercase tracking-wider text-teal-400">Relatório Textual Completo (Com Todos os Metadados e Tempos)</span>
                 </div>
                 <pre id="text-report-preview" class="font-mono text-xs sm:text-sm text-slate-200 whitespace-pre-wrap leading-relaxed overflow-x-auto"></pre>
             </div>
@@ -623,7 +633,7 @@
         <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between mb-4">
                 <h3 class="text-base font-bold text-slate-800">Inserir Parcela ou Interrupção Manual</h3>
-                <button onclick="closeManualEntryModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <button onclick="closeManualEntryModal()" class="text-slate-400 hover:text-slate-600">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
@@ -648,19 +658,19 @@
                     </div>
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Identificação / Tag (Ex: Leito 1, Admissão 1 ou Paciente)</label>
-                    <input type="text" id="manual-tag" placeholder="Ex: Leito 1 / Admissão 1 / Paciente"
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Identificação / Tag (Ex: Leito 1, Admissão 1 ou Técnico de enfermagem)</label>
+                    <input type="text" id="manual-tag" placeholder="Ex: Leito 1 / Admissão 1 / Equipe de limpeza"
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                 </div>
                 <div>
-                    <label class="block text-xs font-semibold text-slate-600 mb-1">Observação / NAS Adicional</label>
-                    <input type="text" id="manual-note" placeholder="Detalhes opcionais..."
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">NAS / Observação Adicional</label>
+                    <input type="text" id="manual-note" placeholder="Detalhes opcionais ou pontuação NAS..."
                         class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
                 </div>
             </div>
             <div class="flex justify-end gap-2 mt-6">
-                <button onclick="closeManualEntryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer">Cancelar</button>
-                <button onclick="saveManualEntry()" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white cursor-pointer">Salvar Registro</button>
+                <button onclick="closeManualEntryModal()" class="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100">Cancelar</button>
+                <button onclick="saveManualEntry()" class="px-4 py-2 rounded-xl text-xs font-bold bg-teal-600 hover:bg-teal-700 text-white">Salvar Registro</button>
             </div>
         </div>
     </div>
@@ -671,17 +681,18 @@
             <div class="flex items-center justify-between mb-4">
                 <div>
                     <h3 class="text-base font-bold text-slate-800">Histórico de Plantões Registrados</h3>
-                    <p class="text-xs text-slate-500">Alterne entre plantões coletados para visualizar ou exportar para o Google Planilhas</p>
+                    <p class="text-xs text-slate-500">Alterne entre plantões coletados ou exporte cada um para o Google Planilhas</p>
                 </div>
-                <button onclick="closeSavedSessionsModal()" class="text-slate-400 hover:text-slate-600 cursor-pointer">
+                <button onclick="closeSavedSessionsModal()" class="text-slate-400 hover:text-slate-600">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
             <div id="saved-sessions-list" class="max-h-80 overflow-y-auto divide-y divide-slate-200 border border-slate-200 rounded-xl p-2">
                 <!-- Preenchido via JS -->
             </div>
-            <div class="flex justify-end gap-2 mt-5">
-                <button onclick="closeSavedSessionsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white cursor-pointer">Fechar</button>
+            <div class="flex justify-between items-center gap-2 mt-5">
+                <button onclick="clearSavedSessionsHistory()" class="px-3 py-2 rounded-xl text-xs font-semibold text-rose-600 hover:bg-rose-50">Limpar Histórico Salvo</button>
+                <button onclick="closeSavedSessionsModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 text-white">Fechar</button>
             </div>
         </div>
     </div>
@@ -695,8 +706,8 @@
             <h3 class="text-base font-bold text-slate-800">Reiniciar Cronômetro Atual?</h3>
             <p class="text-xs text-slate-500 mt-1 mb-5">Isso limpará o cronômetro em andamento para iniciar uma nova coleta limpa.</p>
             <div class="flex gap-2 justify-center">
-                <button onclick="closeConfirmResetModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 cursor-pointer">Cancelar</button>
-                <button onclick="resetAllCurrentSession()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white cursor-pointer">Sim, Zerar</button>
+                <button onclick="closeConfirmResetModal()" class="flex-1 py-2.5 rounded-xl text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50">Cancelar</button>
+                <button onclick="resetAllCurrentSession()" class="flex-1 py-2.5 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">Sim, Zerar</button>
             </div>
         </div>
     </div>
@@ -709,24 +720,17 @@
 
     <script>
         // ============================================================================
-        // CHAVES DE ARMAZENAMENTO PERSISTENTE NO NAVEGADOR (LOCALSTORAGE)
-        // ============================================================================
-        const STORAGE_KEYS = {
-            ACTIVE_SESSION: 'chronouti_active_session_v1',
-            SAVED_SESSIONS: 'chronouti_saved_sessions_v1'
-        };
-
-        // ============================================================================
-        // TAGS OFICIAIS DE INTERRUPÇÃO (ORDEM EXATA COM "Paciente" APÓS "Acompanhantes")
+        // TAGS OFICIAIS DE INTERRUPÇÃO (ORDEM EXATA)
         // ============================================================================
         const INTERRUPTION_TAGS = [
             'Técnico de enfermagem',
             'Equipe médica',
             'Multiprofissionais',
+            'O próprio paciente',
             'Acompanhantes',
-            'Paciente',
             'Equipe de limpeza',
             'Intercorrências',
+            'Retoma outro paciente',
             'Conversas paralelas',
             'Resolução de problema na unidade',
             'Toque de telefone',
@@ -739,13 +743,15 @@
             'Suprimentos'
         ];
 
+        const STORAGE_KEY_SESSIONS = 'chronouti_saved_sessions_v2';
+
         // ============================================================================
         // ESTADO DA APLICAÇÃO DE TEMPOS E MOVIMENTOS (CHRONO-UTI)
         // ============================================================================
         let appState = {
             status: 'idle', // 'idle' | 'running' | 'paused' | 'finished'
-            timeScale: 1,   // 1x real time, 10x ou 30x para simulação rápida
-            elapsedSeconds: 0, // Tempo X acumulado em segundos
+            timeScale: 1,
+            elapsedSeconds: 0,
             lastTickTimestamp: null,
             intervalId: null,
 
@@ -760,171 +766,50 @@
             beds: [],          // [{ id, tag, startSec, endSec, note }]
             interruptions: [], // [{ id, tag, startSec, endSec, note, bedTag }]
 
-            // Histórico de plantões salvos na memória
+            // Histórico de plantões salvos
             savedSessions: []
         };
-
-        let lastPersistTimestamp = 0;
-
-        // Salva automaticamente o estado atual e os plantões concluídos no localStorage
-        function persistAllToStorage(force = false) {
-            const now = Date.now();
-            if (!force && now - lastPersistTimestamp < 800) return;
-            lastPersistTimestamp = now;
-
-            try {
-                const formSnapshot = {
-                    shiftName: document.getElementById('meta-shift-name')?.value || '',
-                    shiftPeriod: document.getElementById('meta-shift-period')?.value || 'Manhã (06h30)',
-                    observedNurse: document.getElementById('meta-observed-nurse')?.value || '',
-                    tcleSigned: !!document.getElementById('meta-tcle-signed')?.checked,
-                    characterizationDone: !!document.getElementById('meta-characterization-done')?.checked,
-                    date: document.getElementById('meta-date')?.value || '',
-                    observer: document.getElementById('meta-observer')?.value || '',
-                    startHour: document.getElementById('meta-start-hour')?.value || '',
-                    endHour: document.getElementById('meta-end-hour')?.value || '',
-                    unitTotalBeds: document.getElementById('unit-total-beds')?.value || '',
-                    unitAdmittedPatients: document.getElementById('unit-admitted-patients')?.value || '',
-                    unitNursesCount: document.getElementById('unit-nurses-count')?.value || '',
-                    unitResidentsCount: document.getElementById('unit-residents-count')?.value || '',
-                    nextBedInput: document.getElementById('next-bed-input')?.value || 'Leito 1',
-                    currentBedNote: document.getElementById('current-bed-note')?.value || '',
-                    interruptionCustomDesc: document.getElementById('interruption-custom-desc')?.value || ''
-                };
-
-                const activePayload = {
-                    status: appState.status,
-                    timeScale: appState.timeScale,
-                    elapsedSeconds: appState.elapsedSeconds,
-                    savedAtEpochMs: Date.now(),
-                    activeBed: appState.activeBed,
-                    nextBedNumber: appState.nextBedNumber,
-                    activeInterruption: appState.activeInterruption,
-                    beds: appState.beds,
-                    interruptions: appState.interruptions,
-                    form: formSnapshot
-                };
-
-                localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activePayload));
-                localStorage.setItem(STORAGE_KEYS.SAVED_SESSIONS, JSON.stringify(appState.savedSessions));
-            } catch (err) {
-                console.warn('Não foi possível salvar no localStorage:', err);
-            }
-        }
-
-        // Restaura os dados salvos caso a página seja recarregada ou fechada
-        function restoreFromStorage() {
-            let restoredAnything = false;
-
-            try {
-                const rawSavedList = localStorage.getItem(STORAGE_KEYS.SAVED_SESSIONS);
-                if (rawSavedList) {
-                    const parsedList = JSON.parse(rawSavedList);
-                    if (Array.isArray(parsedList)) {
-                        appState.savedSessions = parsedList;
-                        document.getElementById('saved-count').textContent = String(appState.savedSessions.length);
-                        if (parsedList.length > 0) restoredAnything = true;
-                    }
-                }
-
-                const rawActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
-                if (rawActive) {
-                    const parsed = JSON.parse(rawActive);
-                    if (parsed && typeof parsed === 'object') {
-                        if (parsed.form) {
-                            document.getElementById('meta-shift-name').value = parsed.form.shiftName ?? 'Plantão 01 - UTI Geral';
-                            document.getElementById('meta-shift-period').value = parsed.form.shiftPeriod || 'Manhã (06h30)';
-                            document.getElementById('meta-observed-nurse').value = parsed.form.observedNurse || '';
-                            document.getElementById('meta-tcle-signed').checked = !!parsed.form.tcleSigned;
-                            document.getElementById('meta-characterization-done').checked = !!parsed.form.characterizationDone;
-                            if (parsed.form.date) document.getElementById('meta-date').value = parsed.form.date;
-                            document.getElementById('meta-observer').value = parsed.form.observer || '';
-                            document.getElementById('meta-start-hour').value = parsed.form.startHour || '';
-                            document.getElementById('meta-end-hour').value = parsed.form.endHour || '';
-                            document.getElementById('unit-total-beds').value = parsed.form.unitTotalBeds || '';
-                            document.getElementById('unit-admitted-patients').value = parsed.form.unitAdmittedPatients || '';
-                            document.getElementById('unit-nurses-count').value = parsed.form.unitNursesCount || '';
-                            document.getElementById('unit-residents-count').value = parsed.form.unitResidentsCount || '';
-                            document.getElementById('next-bed-input').value = parsed.form.nextBedInput || 'Leito 1';
-                            document.getElementById('current-bed-note').value = parsed.form.currentBedNote || '';
-                            document.getElementById('interruption-custom-desc').value = parsed.form.interruptionCustomDesc || '';
-                        }
-
-                        appState.status = parsed.status || 'idle';
-                        appState.timeScale = parsed.timeScale || 1;
-                        appState.elapsedSeconds = Number(parsed.elapsedSeconds) || 0;
-                        appState.activeBed = parsed.activeBed || null;
-                        appState.nextBedNumber = parsed.nextBedNumber || 1;
-                        appState.activeInterruption = parsed.activeInterruption || null;
-                        appState.beds = Array.isArray(parsed.beds) ? parsed.beds : [];
-                        appState.interruptions = Array.isArray(parsed.interruptions) ? parsed.interruptions : [];
-
-                        // Se o cronômetro estava rodando no momento em que a aba foi fechada/recarregada,
-                        // recupera exatamente o tempo decorrido durante o fechamento e retoma a contagem!
-                        if (appState.status === 'running') {
-                            if (parsed.savedAtEpochMs) {
-                                const offlineSec = Math.max(0, (Date.now() - parsed.savedAtEpochMs) / 1000);
-                                appState.elapsedSeconds += offlineSec * appState.timeScale;
-                            }
-                            appState.lastTickTimestamp = performance.now();
-                            if (appState.intervalId) clearInterval(appState.intervalId);
-                            appState.intervalId = setInterval(onTimerTick, 100);
-                            restoredAnything = true;
-                        } else if (appState.elapsedSeconds > 0 || appState.beds.length > 0 || appState.interruptions.length > 0) {
-                            restoredAnything = true;
-                        }
-                    }
-                }
-            } catch (err) {
-                console.warn('Erro ao restaurar dados salvos:', err);
-            }
-
-            return restoredAnything;
-        }
 
         // Inicialização da página
         window.onload = function () {
             const today = new Date().toISOString().split('T')[0];
             document.getElementById('meta-date').value = today;
 
-            // Atualiza o relatório textual e salva automaticamente sempre que qualquer campo mudar
-            const formFields = [
-                'meta-shift-name', 'meta-shift-period', 'meta-observed-nurse',
-                'meta-tcle-signed', 'meta-characterization-done', 'meta-date',
-                'meta-observer', 'meta-start-hour', 'meta-end-hour',
-                'unit-total-beds', 'unit-admitted-patients',
-                'unit-nurses-count', 'unit-residents-count',
-                'next-bed-input', 'current-bed-note', 'interruption-custom-desc'
-            ];
-            formFields.forEach(id => {
-                const el = document.getElementById(id);
-                if (el) {
-                    el.addEventListener('input', () => {
-                        renderTextSummary(computeMetrics());
-                        persistAllToStorage(true);
-                    });
-                    el.addEventListener('change', () => {
-                        renderTextSummary(computeMetrics());
-                        persistAllToStorage(true);
-                    });
+            try {
+                const stored = localStorage.getItem(STORAGE_KEY_SESSIONS);
+                if (stored) {
+                    appState.savedSessions = JSON.parse(stored);
+                    document.getElementById('saved-count').textContent = String(appState.savedSessions.length);
                 }
-            });
+            } catch (e) {
+                console.warn('Não foi possível ler o histórico local:', e);
+            }
 
             renderQuickBedButtons();
             renderQuickAdmissionButtons();
             renderInterruptionTags();
-
-            const wasRestored = restoreFromStorage();
+            updateUnitDerivedIndicators();
             updateAllUI();
             lucide.createIcons();
+        };
 
-            if (wasRestored) {
-                showToast('Dados da última coleta e plantões salvos restaurados automaticamente!');
+        // Atualiza indicadores derivados da Unidade em tempo real na tela
+        function updateUnitDerivedIndicators() {
+            const totalBeds = parseInt(document.getElementById('unit-total-beds').value, 10);
+            const admitted = parseInt(document.getElementById('unit-admitted-patients').value, 10);
+
+            const occBadge = document.getElementById('live-occupancy-badge');
+
+            if (!isNaN(totalBeds) && totalBeds > 0 && !isNaN(admitted) && admitted >= 0) {
+                const occPct = ((admitted / totalBeds) * 100).toFixed(1).replace('.', ',');
+                occBadge.textContent = `Taxa de Ocupação: ${occPct}% (${admitted}/${totalBeds})`;
+            } else {
+                occBadge.textContent = 'Taxa de Ocupação: --';
             }
 
-            // Garante salvamento imediato antes de fechar ou recarregar a página
-            window.addEventListener('beforeunload', () => persistAllToStorage(true));
-        };
+            const metrics = computeMetrics();
+            renderTextSummary(metrics);
+        }
 
         // Renderiza os botões de tags na ordem exata de INTERRUPTION_TAGS
         function renderInterruptionTags() {
@@ -933,9 +818,9 @@
 
             const dotColors = [
                 'bg-rose-500', 'bg-blue-500', 'bg-indigo-500', 'bg-purple-500',
-                'bg-fuchsia-500', 'bg-amber-500', 'bg-red-600', 'bg-pink-500',
-                'bg-cyan-600', 'bg-teal-500', 'bg-orange-500', 'bg-slate-500',
-                'bg-emerald-600', 'bg-violet-500', 'bg-zinc-600', 'bg-yellow-600', 'bg-sky-500'
+                'bg-amber-500', 'bg-red-600', 'bg-pink-500', 'bg-cyan-600',
+                'bg-teal-500', 'bg-orange-500', 'bg-slate-500', 'bg-emerald-600',
+                'bg-violet-500', 'bg-zinc-600', 'bg-yellow-600', 'bg-sky-500'
             ];
 
             container.innerHTML = INTERRUPTION_TAGS.map((tag, idx) => {
@@ -982,7 +867,7 @@
         }
 
         // ============================================================================
-        // FORMATAÇÃO DE TEMPO (MM:SS) E CONVERSÕES NUMÉRICAS
+        // FORMATAÇÃO DE TEMPO (MM:SS) E CONVERSÕES DECIMAIS
         // ============================================================================
         function formatMMSS(totalSeconds) {
             const sec = Math.max(0, Math.round(totalSeconds));
@@ -1002,6 +887,12 @@
 
         function secondsToDecimalMinutes(totalSeconds) {
             return Number((Math.max(0, totalSeconds) / 60).toFixed(2));
+        }
+
+        function formatDateBR(isoDate) {
+            if (!isoDate || !isoDate.includes('-')) return isoDate || 'Não informado';
+            const [y, m, d] = isoDate.split('-');
+            return `${d}/${m}/${y}`;
         }
 
         function parseMMSSToSeconds(str) {
@@ -1031,7 +922,6 @@
                 appState.nextBedNumber = 1;
             }
 
-            // Preenche automaticamente a Hora de Início do relógio se estiver vazia
             const startHourEl = document.getElementById('meta-start-hour');
             if (startHourEl && !startHourEl.value) {
                 startHourEl.value = getCurrentClockHHMM();
@@ -1071,7 +961,6 @@
 
             appState.elapsedSeconds += deltaRealSeconds * appState.timeScale;
             updateLiveTimersOnly();
-            persistAllToStorage(false);
         }
 
         function togglePauseMaster() {
@@ -1090,7 +979,6 @@
             if (appState.status === 'idle') return;
             if (appState.intervalId) clearInterval(appState.intervalId);
 
-            // Preenche automaticamente a Hora de Término do relógio se estiver vazia
             const endHourEl = document.getElementById('meta-end-hour');
             if (endHourEl && !endHourEl.value) {
                 endHourEl.value = getCurrentClockHHMM();
@@ -1110,12 +998,7 @@
             saveCurrentToHistory();
 
             updateAllUI();
-            showToast('Plantão encerrado! Dados prontos para o Google Planilhas abaixo.');
-
-            const exportSec = document.getElementById('google-sheets-export-section');
-            if (exportSec) {
-                exportSec.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
+            showToast('Plantão encerrado! Planilha pronta para o Google Planilhas.');
         }
 
         // ============================================================================
@@ -1145,7 +1028,6 @@
             document.getElementById('current-bed-note').value = '';
         }
 
-        // Encerra o leito/admissão atual sem abrir o próximo, mantendo o Tempo X rodando
         function finishCurrentBedOnly() {
             if (!appState.activeBed) return;
             const nowSec = Math.round(appState.elapsedSeconds);
@@ -1155,7 +1037,6 @@
             showToast(`${closedTag} encerrado aos ${formatMMSS(nowSec)}. Tempo X continua rodando.`);
         }
 
-        // Encerra o atual (se houver) e já inicia o próximo leito/admissão
         function switchToNextBed() {
             const nextTag = document.getElementById('next-bed-input').value.trim() || `Leito ${appState.nextBedNumber}`;
 
@@ -1232,7 +1113,7 @@
                     tag: tagLabel,
                     startSec: nowSec,
                     note: customInput.value.trim(),
-                    bedTag: appState.activeBed ? appState.activeBed.tag : 'Intervalo entre parcelas (Sem leito/admissão ativo)'
+                    bedTag: appState.activeBed ? appState.activeBed.tag : 'Fora de Leito/Admissão (Geral)'
                 };
                 showToast(`Interrupção iniciada (${tagLabel}) aos ${formatMMSS(nowSec)}`);
             } else {
@@ -1258,7 +1139,7 @@
                     tag: defaultTag,
                     startSec: nowSec,
                     note: customInput.value.trim(),
-                    bedTag: appState.activeBed ? appState.activeBed.tag : 'Intervalo entre parcelas (Sem leito/admissão ativo)'
+                    bedTag: appState.activeBed ? appState.activeBed.tag : 'Fora de Leito/Admissão (Geral)'
                 };
                 showToast(`Interrupção iniciada aos ${formatMMSS(nowSec)}`);
             } else {
@@ -1291,12 +1172,74 @@
         }
 
         // ============================================================================
-        // CÁLCULOS DE SOBREPOSIÇÃO E CONSOLIDAÇÃO (X, Y e Z)
+        // CÁLCULOS DE SOBREPOSIÇÃO E CONSOLIDAÇÃO COMPLETA (X, Y, Z, UNIDADE E TAGS)
         // ============================================================================
         function getOverlapSeconds(startA, endA, startB, endB) {
             const maxStart = Math.max(startA, startB);
             const minEnd = Math.min(endA, endB);
             return Math.max(0, minEnd - maxStart);
+        }
+
+        function findContextBedForInterruption(intItem, allBeds) {
+            const overlapping = [];
+            allBeds.forEach(b => {
+                const ov = getOverlapSeconds(b.startSec, b.endSec, intItem.startSec, intItem.endSec);
+                if (ov > 0) {
+                    overlapping.push(`${b.tag} (${formatMMSS(ov)})`);
+                }
+            });
+            if (overlapping.length > 0) return overlapping.join(', ');
+            if (intItem.bedTag) return intItem.bedTag;
+            return 'Fora de parcela (Intervalo entre leitos/geral)';
+        }
+
+        function getCurrentMetadata() {
+            const shiftName = document.getElementById('meta-shift-name').value.trim() || 'Plantão sem código';
+            const shiftPeriod = document.getElementById('meta-shift-period').value || 'Não informado';
+            const observedNurse = document.getElementById('meta-observed-nurse').value.trim() || 'Não informado';
+            const tcleSigned = document.getElementById('meta-tcle-signed').checked;
+            const characterizationDone = document.getElementById('meta-characterization-done').checked;
+            const dateRaw = document.getElementById('meta-date').value || '';
+            const observer = document.getElementById('meta-observer').value.trim() || 'Não informado';
+            const startHour = document.getElementById('meta-start-hour').value || 'Não informado';
+            const endHour = document.getElementById('meta-end-hour').value || 'Não informado';
+
+            const totalBedsRaw = document.getElementById('unit-total-beds').value;
+            const admittedRaw = document.getElementById('unit-admitted-patients').value;
+            const nursesRaw = document.getElementById('unit-nurses-count').value;
+            const residentsRaw = document.getElementById('unit-residents-count').value;
+
+            const totalBeds = totalBedsRaw !== '' ? parseInt(totalBedsRaw, 10) : null;
+            const admittedPatients = admittedRaw !== '' ? parseInt(admittedRaw, 10) : null;
+            const nursesCount = nursesRaw !== '' ? parseInt(nursesRaw, 10) : null;
+            const residentsCount = residentsRaw !== '' ? parseInt(residentsRaw, 10) : null;
+
+            const occupancyRate = (totalBeds !== null && totalBeds > 0 && admittedPatients !== null)
+                ? Number(((admittedPatients / totalBeds) * 100).toFixed(1))
+                : null;
+
+            const patientsPerNurse = (nursesCount !== null && nursesCount > 0 && admittedPatients !== null)
+                ? Number((admittedPatients / nursesCount).toFixed(2))
+                : null;
+
+            return {
+                shiftName,
+                shiftPeriod,
+                observedNurse,
+                tcleSigned,
+                characterizationDone,
+                dateRaw,
+                dateBR: formatDateBR(dateRaw),
+                observer,
+                startHour,
+                endHour,
+                totalBeds,
+                admittedPatients,
+                nursesCount,
+                residentsCount,
+                occupancyRate,
+                patientsPerNurse
+            };
         }
 
         function computeMetrics() {
@@ -1328,33 +1271,99 @@
             const totalZ = allInterruptions.reduce((acc, item) => acc + Math.max(0, item.endSec - item.startSec), 0);
             const usefulY = Math.max(0, totalX - totalZ);
 
-            // Separação entre Leitos, Admissões e Tempo sem parcela ativa
-            let totalBedsOnlySec = 0;
-            let totalAdmissionsOnlySec = 0;
-            let totalParcelGrossSec = 0;
+            let bedsOnlyCount = 0;
+            let bedsOnlyGrossSec = 0;
+            let bedsOnlyNetSec = 0;
 
-            allBeds.forEach(b => {
-                const dur = Math.max(0, b.endSec - b.startSec);
-                totalParcelGrossSec += dur;
-                if (/^admiss/i.test(b.tag.trim())) {
-                    totalAdmissionsOnlySec += dur;
+            let admissionsOnlyCount = 0;
+            let admissionsOnlyGrossSec = 0;
+            let admissionsOnlyNetSec = 0;
+
+            const enrichedBeds = allBeds.map(b => {
+                const grossSec = Math.max(0, b.endSec - b.startSec);
+                let intSec = 0;
+                let intCount = 0;
+                const intDetails = [];
+
+                allInterruptions.forEach(i => {
+                    const ov = getOverlapSeconds(b.startSec, b.endSec, i.startSec, i.endSec);
+                    if (ov > 0) {
+                        intSec += ov;
+                        intCount++;
+                        intDetails.push(`${i.tag} (${formatShortMMSS(i.startSec)}-${formatShortMMSS(i.endSec)} = ${formatMMSS(ov)})`);
+                    }
+                });
+
+                const netSec = Math.max(0, grossSec - intSec);
+                const isAdmission = /^admiss/i.test(b.tag.trim());
+
+                if (isAdmission) {
+                    admissionsOnlyCount++;
+                    admissionsOnlyGrossSec += grossSec;
+                    admissionsOnlyNetSec += netSec;
                 } else {
-                    totalBedsOnlySec += dur;
+                    bedsOnlyCount++;
+                    bedsOnlyGrossSec += grossSec;
+                    bedsOnlyNetSec += netSec;
                 }
+
+                return {
+                    ...b,
+                    category: isAdmission ? 'Admissão' : 'Leito',
+                    grossSec,
+                    intSec,
+                    intCount,
+                    netSec,
+                    intDetails
+                };
             });
 
-            const unallocatedTimeSec = Math.max(0, totalX - totalParcelGrossSec);
+            const totalInParcelsGrossSec = bedsOnlyGrossSec + admissionsOnlyGrossSec;
+            const totalInParcelsNetSec = bedsOnlyNetSec + admissionsOnlyNetSec;
+            const timeOutsideParcelsSec = Math.max(0, totalX - totalInParcelsGrossSec);
+
+            const reasonMap = {};
+            allInterruptions.forEach(i => {
+                const dur = Math.max(0, i.endSec - i.startSec);
+                const key = (i.tag || 'Sem classificação').trim();
+                if (!reasonMap[key]) {
+                    reasonMap[key] = { tag: key, count: 0, totalSec: 0 };
+                }
+                reasonMap[key].count += 1;
+                reasonMap[key].totalSec += dur;
+            });
+
+            const reasonRanking = Object.values(reasonMap)
+                .sort((a, b) => b.totalSec - a.totalSec || b.count - a.count)
+                .map((r, idx) => ({
+                    rank: idx + 1,
+                    tag: r.tag,
+                    count: r.count,
+                    totalSec: r.totalSec,
+                    avgSec: r.count > 0 ? Math.round(r.totalSec / r.count) : 0,
+                    pctOfZ: totalZ > 0 ? Number(((r.totalSec / totalZ) * 100).toFixed(1)) : 0,
+                    pctOfX: totalX > 0 ? Number(((r.totalSec / totalX) * 100).toFixed(1)) : 0
+                }));
 
             return {
                 totalX,
                 totalZ,
                 usefulY,
-                totalBedsOnlySec,
-                totalAdmissionsOnlySec,
-                totalParcelGrossSec,
-                unallocatedTimeSec,
+                pctUseful: totalX > 0 ? Number(((usefulY / totalX) * 100).toFixed(1)) : 100,
+                pctInterrupted: totalX > 0 ? Number(((totalZ / totalX) * 100).toFixed(1)) : 0,
                 allBeds,
-                allInterruptions
+                enrichedBeds,
+                allInterruptions,
+                bedsOnlyCount,
+                bedsOnlyGrossSec,
+                bedsOnlyNetSec,
+                admissionsOnlyCount,
+                admissionsOnlyGrossSec,
+                admissionsOnlyNetSec,
+                totalInParcelsGrossSec,
+                totalInParcelsNetSec,
+                timeOutsideParcelsSec,
+                reasonRanking
             };
         }
 
@@ -1411,7 +1420,7 @@
 
             const bedsCount = metrics.allBeds.length;
             document.getElementById('kpi-beds-count').textContent = String(bedsCount);
-            const avgNetBed = bedsCount > 0 ? Math.round(metrics.usefulY / bedsCount) : 0;
+            const avgNetBed = bedsCount > 0 ? Math.round(metrics.totalInParcelsNetSec / bedsCount) : 0;
             document.getElementById('kpi-beds-avg').textContent = `Média útil: ${formatMMSS(avgNetBed)} por parcela`;
         }
 
@@ -1452,7 +1461,7 @@
                 btnStop.classList.add('flex');
             } else if (appState.status === 'finished') {
                 badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-100 text-indigo-800';
-                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-indigo-600"></span> Plantão Encerrado (Google Planilhas Pronto)';
+                badge.innerHTML = '<span class="w-2 h-2 rounded-full bg-indigo-600"></span> Plantão Encerrado (Planilha Pronta)';
                 btnStart.classList.remove('hidden');
                 btnStart.innerHTML = '<i data-lucide="play" class="w-5 h-5"></i><span>Iniciar Nova Contagem</span>';
                 btnPause.classList.add('hidden');
@@ -1510,12 +1519,11 @@
             renderVisualTimeline(metrics);
             renderTables(metrics);
             renderTextSummary(metrics);
-            persistAllToStorage(true);
             lucide.createIcons();
         }
 
         // ============================================================================
-        // RENDERIZAÇÃO DA LINHA DO TEMPO VISUAL
+        // RENDERIZAÇÃO DA LINHA DO TEMPO VISUAL (GANTT DE LEITOS/ADMISSÕES + INTERRUPÇÕES)
         // ============================================================================
         function renderVisualTimeline(metrics) {
             const container = document.getElementById('visual-timeline-container');
@@ -1573,14 +1581,13 @@
         }
 
         // ============================================================================
-        // RENDERIZAÇÃO DAS PLANILHAS NA INTERFACE
+        // RENDERIZAÇÃO DAS TABELAS NA TELA (CRONOLÓGICA, POR LEITO E POR MOTIVO)
         // ============================================================================
         function switchTableTab(tab) {
-            const tabs = ['chronological', 'bybed', 'bytag'];
+            const tabs = ['chronological', 'bybed', 'byreason'];
             tabs.forEach(t => {
                 const btn = document.getElementById(`tab-btn-${t}`);
                 const view = document.getElementById(`table-view-${t}`);
-                if (!btn || !view) return;
                 if (t === tab) {
                     btn.className = 'px-4 py-2.5 text-xs font-bold border-b-2 border-teal-600 text-teal-700 transition cursor-pointer whitespace-nowrap';
                     view.classList.remove('hidden');
@@ -1592,25 +1599,17 @@
         }
 
         function renderTables(metrics) {
-            // 1. TABELA CRONOLÓGICA
             const chronoTbody = document.getElementById('chronological-tbody');
             const combined = [];
 
-            metrics.allBeds.forEach(b => {
-                const gross = Math.max(0, b.endSec - b.startSec);
-                let intOverlap = 0;
-                metrics.allInterruptions.forEach(i => {
-                    intOverlap += getOverlapSeconds(b.startSec, b.endSec, i.startSec, i.endSec);
-                });
-                const net = Math.max(0, gross - intOverlap);
-
+            metrics.enrichedBeds.forEach(b => {
                 combined.push({
                     id: b.id,
                     recordType: 'bed',
                     startSec: b.startSec,
                     endSec: b.endSec,
-                    grossSec: gross,
-                    netSec: net,
+                    grossSec: b.grossSec,
+                    netSec: b.netSec,
                     tag: b.tag,
                     note: b.note || '',
                     isLive: !!b.isLive
@@ -1628,7 +1627,7 @@
                     netSec: 0,
                     tag: i.tag,
                     note: i.note || '',
-                    bedTag: i.bedTag || '',
+                    bedTag: findContextBedForInterruption(i, metrics.allBeds),
                     isLive: !!i.isLive
                 });
             });
@@ -1671,7 +1670,7 @@
                                     class="px-2 py-1 rounded-lg border border-slate-200 text-xs font-bold text-slate-800 bg-white focus:ring-2 focus:ring-teal-500 w-44">
                             </td>
                             <td class="py-3 px-3">
-                                <input type="text" value="${escapeHtml(row.note)}" placeholder="Adicionar nota, NAS ou detalhe..."
+                                <input type="text" value="${escapeHtml(row.note)}" placeholder="Adicionar NAS ou detalhe..."
                                     onchange="updateRecordField('${row.recordType}', '${row.id}', 'note', this.value)"
                                     class="px-2.5 py-1 rounded-lg border border-slate-200 text-xs text-slate-700 bg-white focus:ring-2 focus:ring-teal-500 w-full min-w-[180px]">
                             </td>
@@ -1687,9 +1686,8 @@
                 }).join('');
             }
 
-            // 2. TABELA POR LEITO / ADMISSÃO
             const byBedTbody = document.getElementById('bybed-tbody');
-            if (metrics.allBeds.length === 0) {
+            if (metrics.enrichedBeds.length === 0) {
                 byBedTbody.innerHTML = `
                     <tr>
                         <td colspan="8" class="py-8 text-center text-xs text-slate-400">
@@ -1698,504 +1696,49 @@
                     </tr>
                 `;
             } else {
-                byBedTbody.innerHTML = metrics.allBeds.map(b => {
-                    const gross = Math.max(0, b.endSec - b.startSec);
-                    let intSec = 0;
-                    const intDetails = [];
-
-                    metrics.allInterruptions.forEach(i => {
-                        const ov = getOverlapSeconds(b.startSec, b.endSec, i.startSec, i.endSec);
-                        if (ov > 0) {
-                            intSec += ov;
-                            intDetails.push(`${i.tag} (${formatShortMMSS(i.startSec)} até ${formatShortMMSS(i.endSec)} = ${formatMMSS(ov)})`);
-                        }
-                    });
-
-                    const net = Math.max(0, gross - intSec);
-
-                    return `
-                        <tr class="hover:bg-slate-50">
-                            <td class="py-3 px-3 font-bold text-blue-700">${escapeHtml(b.tag)}</td>
-                            <td class="py-3 px-3 font-mono-timer text-xs font-semibold text-slate-700">${formatShortMMSS(b.startSec)} até ${formatShortMMSS(b.endSec)}</td>
-                            <td class="py-3 px-3 font-mono-timer font-bold text-slate-800">${formatMMSS(gross)}</td>
-                            <td class="py-3 px-3 font-mono text-xs font-bold ${intDetails.length > 0 ? 'text-rose-600' : 'text-slate-400'}">${intDetails.length}</td>
-                            <td class="py-3 px-3 font-mono-timer font-semibold text-rose-600">${formatMMSS(intSec)}</td>
-                            <td class="py-3 px-3 font-mono-timer font-extrabold text-emerald-700">${formatMMSS(net)}</td>
-                            <td class="py-3 px-3 text-xs font-medium text-slate-700">${escapeHtml(b.note || '-')}</td>
-                            <td class="py-3 px-3 text-xs text-slate-600">${intDetails.length > 0 ? intDetails.join(' • ') : 'Sem interrupções'}</td>
-                        </tr>
-                    `;
-                }).join('');
+                byBedTbody.innerHTML = metrics.enrichedBeds.map(b => `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-3 font-bold text-blue-700">${escapeHtml(b.tag)}</td>
+                        <td class="py-3 px-3 font-mono-timer text-xs font-semibold text-slate-700">${formatShortMMSS(b.startSec)} até ${formatShortMMSS(b.endSec)}</td>
+                        <td class="py-3 px-3 font-mono-timer font-bold text-slate-800">${formatMMSS(b.grossSec)}</td>
+                        <td class="py-3 px-3 font-mono text-xs font-bold ${b.intCount > 0 ? 'text-rose-600' : 'text-slate-400'}">${b.intCount}</td>
+                        <td class="py-3 px-3 font-mono-timer font-semibold text-rose-600">${formatMMSS(b.intSec)}</td>
+                        <td class="py-3 px-3 font-mono-timer font-extrabold text-emerald-700">${formatMMSS(b.netSec)}</td>
+                        <td class="py-3 px-3 text-xs font-medium text-slate-700">${b.note ? escapeHtml(b.note) : '<span class="text-slate-400">—</span>'}</td>
+                        <td class="py-3 px-3 text-xs text-slate-600">${b.intDetails.length > 0 ? escapeHtml(b.intDetails.join(' • ')) : 'Sem interrupções'}</td>
+                    </tr>
+                `).join('');
             }
 
-            // 3. TABELA POR MOTIVO DE INTERRUPÇÃO (TAGS)
-            const byTagTbody = document.getElementById('bytag-tbody');
-            const tagStats = computeTagStatistics(metrics);
-            if (tagStats.length === 0) {
-                byTagTbody.innerHTML = `
+            const byReasonTbody = document.getElementById('byreason-tbody');
+            if (metrics.reasonRanking.length === 0) {
+                byReasonTbody.innerHTML = `
                     <tr>
-                        <td colspan="6" class="py-8 text-center text-xs text-slate-400">
-                            Nenhuma interrupção registrada ainda.
+                        <td colspan="7" class="py-8 text-center text-xs text-slate-400">
+                            Nenhuma interrupção registrada neste plantão.
                         </td>
                     </tr>
                 `;
             } else {
-                byTagTbody.innerHTML = tagStats.map(t => `
+                byReasonTbody.innerHTML = metrics.reasonRanking.map(r => `
                     <tr class="hover:bg-slate-50">
-                        <td class="py-3 px-3 font-bold text-rose-700">${escapeHtml(t.tag)}</td>
-                        <td class="py-3 px-3 font-mono font-bold text-slate-800">${t.count}</td>
-                        <td class="py-3 px-3 font-mono-timer font-bold text-rose-600">${formatMMSS(t.totalSec)}</td>
-                        <td class="py-3 px-3 font-mono text-xs text-slate-600">${t.totalSec}s</td>
-                        <td class="py-3 px-3 font-mono text-xs font-bold text-slate-800">${t.pctOfZ}%</td>
-                        <td class="py-3 px-3 font-mono text-xs text-slate-600">${t.pctOfX}%</td>
+                        <td class="py-3 px-3 font-mono text-xs font-bold text-slate-500">#${r.rank}</td>
+                        <td class="py-3 px-3 font-bold text-rose-700">${escapeHtml(r.tag)}</td>
+                        <td class="py-3 px-3 font-mono font-bold text-slate-800">${r.count}x</td>
+                        <td class="py-3 px-3 font-mono-timer font-bold text-rose-600">${formatMMSS(r.totalSec)}</td>
+                        <td class="py-3 px-3 font-mono-timer text-xs text-slate-600">${formatMMSS(r.avgSec)}</td>
+                        <td class="py-3 px-3 font-mono text-xs font-bold text-rose-700">${String(r.pctOfZ).replace('.', ',')}%</td>
+                        <td class="py-3 px-3 font-mono text-xs text-slate-600">${String(r.pctOfX).replace('.', ',')}%</td>
                     </tr>
                 `).join('');
             }
         }
 
-        function computeTagStatistics(metrics) {
-            const map = new Map();
-            metrics.allInterruptions.forEach(i => {
-                const dur = Math.max(0, i.endSec - i.startSec);
-                const key = i.tag || 'Sem classificação';
-                if (!map.has(key)) {
-                    map.set(key, { tag: key, count: 0, totalSec: 0 });
-                }
-                const entry = map.get(key);
-                entry.count += 1;
-                entry.totalSec += dur;
-            });
-
-            const list = Array.from(map.values()).sort((a, b) => b.totalSec - a.totalSec || b.count - a.count);
-            return list.map(item => ({
-                ...item,
-                pctOfZ: metrics.totalZ > 0 ? ((item.totalSec / metrics.totalZ) * 100).toFixed(1).replace('.', ',') : '0,0',
-                pctOfX: metrics.totalX > 0 ? ((item.totalSec / metrics.totalX) * 100).toFixed(1).replace('.', ',') : '0,0'
-            }));
-        }
-
         // ============================================================================
-        // COLETA COMPLETA DE TODOS OS METADADOS DA TELA (NENHUM DADO FICA DE FORA)
-        // ============================================================================
-        function collectFullFormMetadata() {
-            const totalBedsRaw = document.getElementById('unit-total-beds').value.trim();
-            const admittedRaw = document.getElementById('unit-admitted-patients').value.trim();
-            const nursesRaw = document.getElementById('unit-nurses-count').value.trim();
-            const residentsRaw = document.getElementById('unit-residents-count').value.trim();
-
-            const totalBedsNum = totalBedsRaw !== '' ? Number(totalBedsRaw) : null;
-            const admittedNum = admittedRaw !== '' ? Number(admittedRaw) : null;
-            const nursesNum = nursesRaw !== '' ? Number(nursesRaw) : null;
-            const residentsNum = residentsRaw !== '' ? Number(residentsRaw) : null;
-
-            const occupancyRate = (totalBedsNum && totalBedsNum > 0 && admittedNum !== null)
-                ? `${((admittedNum / totalBedsNum) * 100).toFixed(1).replace('.', ',')}%`
-                : 'Não calculado (informe leitos e internados)';
-
-            const patientsPerNurse = (nursesNum && nursesNum > 0 && admittedNum !== null)
-                ? (admittedNum / nursesNum).toFixed(1).replace('.', ',')
-                : 'Não calculado';
-
-            return {
-                shiftName: document.getElementById('meta-shift-name').value.trim() || 'Não informado',
-                shiftPeriod: document.getElementById('meta-shift-period').value || 'Não informado',
-                observedNurse: document.getElementById('meta-observed-nurse').value.trim() || 'Não informado',
-                tcleSigned: document.getElementById('meta-tcle-signed').checked ? 'Sim' : 'Não',
-                characterizationDone: document.getElementById('meta-characterization-done').checked ? 'Sim' : 'Não',
-                observationDate: document.getElementById('meta-date').value || 'Não informado',
-                observerName: document.getElementById('meta-observer').value.trim() || 'Não informado',
-                startHour: document.getElementById('meta-start-hour').value || 'Não informado',
-                endHour: document.getElementById('meta-end-hour').value || 'Não informado',
-                unitTotalBeds: totalBedsRaw !== '' ? totalBedsNum : 'Não informado',
-                unitAdmittedPatients: admittedRaw !== '' ? admittedNum : 'Não informado',
-                unitNursesCount: nursesRaw !== '' ? nursesNum : 'Não informado',
-                unitResidentsCount: residentsRaw !== '' ? residentsNum : 'Não informado',
-                occupancyRate,
-                patientsPerNurse
-            };
-        }
-
-        // ============================================================================
-        // CONSTRUÇÃO ESTRUTURADA E INTUITIVA PARA O GOOGLE PLANILHAS (4 ABAS COMPLETAS)
-        // ============================================================================
-        function buildGoogleSheetsDataset() {
-            const meta = collectFullFormMetadata();
-            const metrics = computeMetrics();
-            const tagStats = computeTagStatistics(metrics);
-
-            const pctUseful = metrics.totalX > 0 ? ((metrics.usefulY / metrics.totalX) * 100).toFixed(1).replace('.', ',') + '%' : '100,0%';
-            const pctInterruption = metrics.totalX > 0 ? ((metrics.totalZ / metrics.totalX) * 100).toFixed(1).replace('.', ',') + '%' : '0,0%';
-
-            const bedsOnlyList = metrics.allBeds.filter(b => !/^admiss/i.test(b.tag.trim()));
-            const admissionsOnlyList = metrics.allBeds.filter(b => /^admiss/i.test(b.tag.trim()));
-
-            const avgNetPerParcelSec = metrics.allBeds.length > 0 ? Math.round(metrics.usefulY / metrics.allBeds.length) : 0;
-            const avgGrossPerParcelSec = metrics.allBeds.length > 0 ? Math.round(metrics.totalParcelGrossSec / metrics.allBeds.length) : 0;
-            const avgInterruptionSec = metrics.allInterruptions.length > 0 ? Math.round(metrics.totalZ / metrics.allInterruptions.length) : 0;
-
-            // ------------------------------------------------------------------------
-            // ABA 1: RESUMO GERAL DO PLANTÃO (FICHA AUTOEXPLICATIVA PARA LEIGOS)
-            // ------------------------------------------------------------------------
-            const sheet1_Resumo = [
-                ['CHRONOUTI — RELATÓRIO COMPLETO DA OBSERVAÇÃO DE TEMPOS E MOVIMENTOS (PASSAGEM DE PLANTÃO UTI)', '', '', ''],
-                ['Documento gerado automaticamente pelo ChronoUTI • Todos os campos abaixo vieram diretamente do formulário e cronômetros do sistema.', '', '', ''],
-                [],
-                ['BLOCO 1 — IDENTIFICAÇÃO DA COLETA E DO PROFISSIONAL OBSERVADO', '', '', ''],
-                ['Campo do Sistema', 'Valor Registrado', 'Explicação de onde veio este dado', ''],
-                ['Nome / Código do Plantão', meta.shiftName, 'Campo "Nome / Código do Plantão" preenchido na Seção 1 do site', ''],
-                ['Turno da Observação', meta.shiftPeriod, 'Seleção "Turno" (Manhã 06h30 ou Noite 18h30) na Seção 1 do site', ''],
-                ['Data da Observação', meta.observationDate, 'Campo "Data da Observação" na Seção 1 do site', ''],
-                ['Enfermeiro Observado', meta.observedNurse, 'Campo "Enfermeiro a ser observado" na Seção 1 do site', ''],
-                ['Assinou o TCLE?', meta.tcleSigned, 'Caixa de seleção "Assinou o TCLE" na Seção 1 do site', ''],
-                ['Caracterização Realizada?', meta.characterizationDone, 'Caixa de seleção "Caracterização realizada" na Seção 1 do site', ''],
-                ['Pesquisador / Observador', meta.observerName, 'Campo "Pesquisador / Observador" na Seção 1 do site', ''],
-                ['Hora de Início (Relógio)', meta.startHour, 'Campo "Hora de Início" na Seção 1 do site (horário real do dia)', ''],
-                ['Hora de Término (Relógio)', meta.endHour, 'Campo "Hora de Término" na Seção 1 do site (horário real do dia)', ''],
-                [],
-                ['BLOCO 2 — INFORMAÇÕES DA UNIDADE / CENÁRIO DO PLANTÃO (SEÇÃO 2 DO SITE)', '', '', ''],
-                ['Indicador da Unidade', 'Valor Registrado', 'Explicação de onde veio este dado', ''],
-                ['Número Total de Leitos na UTI', meta.unitTotalBeds, 'Campo "Número de leitos" informado na Seção 2 do site', ''],
-                ['Número de Pacientes Internados', meta.unitAdmittedPatients, 'Campo "Número de pacientes internados" informado na Seção 2 do site', ''],
-                ['Taxa de Ocupação da Unidade (Calculada)', meta.occupancyRate, 'Cálculo automático: (Pacientes Internados ÷ Total de Leitos) × 100', ''],
-                ['Número de Enfermeiros de Plantão', meta.unitNursesCount, 'Campo "Número de enfermeiros de plantão" informado na Seção 2 do site', ''],
-                ['Relação Pacientes / Enfermeiro (Calculada)', meta.patientsPerNurse, 'Cálculo automático: Pacientes Internados ÷ Enfermeiros de Plantão', ''],
-                ['Número de Residentes / Aprimorandos de Plantão', meta.unitResidentsCount, 'Campo "Número de residentes/aprimorandos de plantão" na Seção 2 do site', ''],
-                [],
-                ['BLOCO 3 — RESULTADOS PRINCIPAIS DA CRONOMETRAGEM (TEMPOS X, Y e Z)', '', '', ''],
-                ['Indicador de Tempo', 'Tempo (MM:SS)', 'Tempo em Segundos', 'Tempo em Minutos (Decimal) | O que significa este número'],
-                ['TEMPO TOTAL DO PLANTÃO (X)', formatMMSS(metrics.totalX), metrics.totalX, `${secondsToDecimalMinutes(metrics.totalX)} min | Duração total contínua do cronômetro principal do início ao fim da observação`],
-                ['TEMPO ÚTIL LÍQUIDO (Y = X - Z)', formatMMSS(metrics.usefulY), metrics.usefulY, `${secondsToDecimalMinutes(metrics.usefulY)} min (${pctUseful}) | Tempo efetivamente dedicado à passagem de plantão sem interrupções`],
-                ['TEMPO TOTAL EM INTERRUPÇÕES (Z)', formatMMSS(metrics.totalZ), metrics.totalZ, `${secondsToDecimalMinutes(metrics.totalZ)} min (${pctInterruption}) | Soma de todas as interrupções registradas no cronômetro paralelo`],
-                [],
-                ['BLOCO 4 — DETALHAMENTO DE PRODUTIVIDADE E PARCELAS (LEITOS E ADMISSÕES)', '', '', ''],
-                ['Indicador Detalhado', 'Valor / Tempo', 'Segundos', 'Explicação do Indicador'],
-                ['Total de Parcelas Registradas (Leitos + Admissões)', metrics.allBeds.length, '-', 'Quantidade total de blocos de leitos ou admissões cronometrados'],
-                ['Quantidade de Leitos Passados', bedsOnlyList.length, metrics.totalBedsOnlySec, `Tempo bruto somado apenas nos leitos: ${formatMMSS(metrics.totalBedsOnlySec)}`],
-                ['Quantidade de Admissões Passadas', admissionsOnlyList.length, metrics.totalAdmissionsOnlySec, `Tempo bruto somado apenas nas admissões: ${formatMMSS(metrics.totalAdmissionsOnlySec)}`],
-                ['Tempo Total Dentro de Leitos/Admissões (Bruto)', formatMMSS(metrics.totalParcelGrossSec), metrics.totalParcelGrossSec, 'Soma do tempo bruto de todas as parcelas de leitos e admissões'],
-                ['Tempo Geral Fora de Leitos/Admissões (Intervalos)', formatMMSS(metrics.unallocatedTimeSec), metrics.unallocatedTimeSec, 'Tempo em que o Cronômetro Principal (X) rodou sem nenhum leito/admissão ativo'],
-                ['Tempo Médio Bruto por Parcela (Leito/Admissão)', formatMMSS(avgGrossPerParcelSec), avgGrossPerParcelSec, 'Média de tempo bruto gasto por cada leito ou admissão cronometrado'],
-                ['Tempo Médio Útil (Líquido) por Parcela', formatMMSS(avgNetPerParcelSec), avgNetPerParcelSec, 'Média de tempo útil (descontando interrupções) por parcela'],
-                ['Quantidade Total de Interrupções (Ocorrências)', metrics.allInterruptions.length, '-', 'Número total de vezes que o cronômetro de interrupções foi acionado'],
-                ['Duração Média por Interrupção', formatMMSS(avgInterruptionSec), avgInterruptionSec, 'Tempo médio perdido cada vez que ocorreu uma interrupção']
-            ];
-
-            // ------------------------------------------------------------------------
-            // ABA 2: LINHA DO TEMPO CRONOLÓGICA (CADA EVENTO REGISTRADO NO SITE)
-            // ------------------------------------------------------------------------
-            const combined = [];
-            metrics.allBeds.forEach(b => {
-                const gross = Math.max(0, b.endSec - b.startSec);
-                let intOverlap = 0;
-                let intCount = 0;
-                metrics.allInterruptions.forEach(i => {
-                    const ov = getOverlapSeconds(b.startSec, b.endSec, i.startSec, i.endSec);
-                    if (ov > 0) {
-                        intOverlap += ov;
-                        intCount++;
-                    }
-                });
-                const net = Math.max(0, gross - intOverlap);
-                const isAdmission = /^admiss/i.test(b.tag.trim());
-
-                combined.push({
-                    category: isAdmission ? 'Admissão de Paciente' : 'Passagem de Leito',
-                    tag: b.tag,
-                    startSec: b.startSec,
-                    endSec: b.endSec,
-                    grossSec: gross,
-                    intOverlapSec: intOverlap,
-                    netSec: net,
-                    contextInfo: intCount > 0 ? `${intCount} interrupção(ões) durante esta parcela (-${formatMMSS(intOverlap)})` : 'Sem interrupções durante esta parcela',
-                    note: b.note || ''
-                });
-            });
-
-            metrics.allInterruptions.forEach(i => {
-                const dur = Math.max(0, i.endSec - i.startSec);
-                combined.push({
-                    category: 'Interrupção no Processo (Tempo Z)',
-                    tag: i.tag,
-                    startSec: i.startSec,
-                    endSec: i.endSec,
-                    grossSec: dur,
-                    intOverlapSec: dur,
-                    netSec: 0,
-                    contextInfo: i.bedTag ? `Ocorreu durante: ${i.bedTag}` : 'Ocorreu no tempo geral do plantão',
-                    note: i.note || ''
-                });
-            });
-
-            combined.sort((a, b) => a.startSec - b.startSec);
-
-            const sheet2_Cronologico = [
-                ['LINHA DO TEMPO CRONOLÓGICA COMPLETA — TODOS OS EVENTOS DO CRONÔMETRO', '', '', '', '', '', '', '', '', '', '', ''],
-                [`Plantão: ${meta.shiftName} | Data: ${meta.observationDate} | Turno: ${meta.shiftPeriod} | Tempo Total (X): ${formatMMSS(metrics.totalX)}`, '', '', '', '', '', '', '', '', '', '', ''],
-                [],
-                [
-                    'Ordem',
-                    'Tipo de Evento',
-                    'Identificação / Tag (Leito, Admissão ou Motivo)',
-                    'Início no Cronômetro (MM:SS)',
-                    'Fim no Cronômetro (MM:SS)',
-                    'Início (Segundos)',
-                    'Fim (Segundos)',
-                    'Duração Bruta (MM:SS)',
-                    'Duração Bruta (Segundos)',
-                    'Tempo Útil Líquido (MM:SS)',
-                    'Tempo Útil Líquido (Segundos)',
-                    'Contexto / Onde Ocorreu e Observações (NAS / Detalhes)'
-                ]
-            ];
-
-            if (combined.length === 0) {
-                sheet2_Cronologico.push(['-', 'Nenhum registro cronometrado nesta sessão', '', '', '', '', '', '', '', '', '', '']);
-            } else {
-                combined.forEach((row, idx) => {
-                    const fullObs = [row.contextInfo, row.note ? `Obs/NAS: ${row.note}` : ''].filter(Boolean).join(' | ');
-                    sheet2_Cronologico.push([
-                        idx + 1,
-                        row.category,
-                        row.tag,
-                        formatMMSS(row.startSec),
-                        formatMMSS(row.endSec),
-                        row.startSec,
-                        row.endSec,
-                        formatMMSS(row.grossSec),
-                        row.grossSec,
-                        row.category.startsWith('Interrupção') ? '00:00 (Descontado)' : formatMMSS(row.netSec),
-                        row.category.startsWith('Interrupção') ? 0 : row.netSec,
-                        fullObs
-                    ]);
-                });
-            }
-
-            // ------------------------------------------------------------------------
-            // ABA 3: CONSOLIDADO POR LEITO E ADMISSÃO (ANÁLISE INDIVIDUAL DE CADA PACIENTE)
-            // ------------------------------------------------------------------------
-            const sheet3_PorLeito = [
-                ['ANÁLISE INDIVIDUAL POR LEITO E ADMISSÃO (TEMPO BRUTO VS. TEMPO ÚTIL)', '', '', '', '', '', '', '', '', '', ''],
-                ['Mostra quanto tempo foi gasto em cada leito ou admissão e quanto foi descontado por interrupções sobrepostas.', '', '', '', '', '', '', '', '', '', ''],
-                [],
-                [
-                    'Nº',
-                    'Leito ou Admissão',
-                    'Tipo',
-                    'Início (MM:SS)',
-                    'Fim (MM:SS)',
-                    'Tempo Bruto Total (MM:SS)',
-                    'Qtd. Interrupções Sofridas',
-                    'Tempo Perdido em Interrupções (MM:SS)',
-                    'Tempo Útil Líquido (MM:SS)',
-                    'Tempo Útil Líquido (Segundos)',
-                    'NAS / Observação da Parcela',
-                    'Quais Interrupções Aconteceram Neste Leito/Admissão'
-                ]
-            ];
-
-            if (metrics.allBeds.length === 0) {
-                sheet3_PorLeito.push(['-', 'Nenhum leito ou admissão registrado', '', '', '', '', '', '', '', '', '', '']);
-            } else {
-                metrics.allBeds.forEach((b, idx) => {
-                    const gross = Math.max(0, b.endSec - b.startSec);
-                    let intSec = 0;
-                    const intDetails = [];
-
-                    metrics.allInterruptions.forEach(i => {
-                        const ov = getOverlapSeconds(b.startSec, b.endSec, i.startSec, i.endSec);
-                        if (ov > 0) {
-                            intSec += ov;
-                            intDetails.push(`${i.tag} (${formatShortMMSS(i.startSec)} a ${formatShortMMSS(i.endSec)} = ${formatMMSS(ov)})`);
-                        }
-                    });
-
-                    const net = Math.max(0, gross - intSec);
-                    const isAdmission = /^admiss/i.test(b.tag.trim());
-
-                    sheet3_PorLeito.push([
-                        idx + 1,
-                        b.tag,
-                        isAdmission ? 'Admissão' : 'Leito',
-                        formatMMSS(b.startSec),
-                        formatMMSS(b.endSec),
-                        formatMMSS(gross),
-                        intDetails.length,
-                        formatMMSS(intSec),
-                        formatMMSS(net),
-                        net,
-                        b.note || 'Sem observação',
-                        intDetails.length > 0 ? intDetails.join(' ; ') : 'Nenhuma interrupção'
-                    ]);
-                });
-            }
-
-            // ------------------------------------------------------------------------
-            // ABA 4: RANKING DE INTERRUPÇÕES POR MOTIVO / TAG (TEMPO Z DETALHADO)
-            // ------------------------------------------------------------------------
-            const sheet4_Interrupcoes = [
-                ['DETALHAMENTO DAS INTERRUPÇÕES POR MOTIVO / TAG (TEMPO Z)', '', '', '', '', '', ''],
-                [`Total acumulado em interrupções (Tempo Z): ${formatMMSS(metrics.totalZ)} (${metrics.totalZ} segundos) em ${metrics.allInterruptions.length} ocorrência(s).`, '', '', '', '', '', ''],
-                [],
-                [
-                    'Ranking',
-                    'Motivo / Tag da Interrupção',
-                    'Quantidade de Vezes',
-                    'Tempo Total Perdido (MM:SS)',
-                    'Tempo Total Perdido (Segundos)',
-                    '% sobre o Total de Interrupções (Z)',
-                    '% sobre o Tempo Total do Plantão (X)'
-                ]
-            ];
-
-            if (tagStats.length === 0) {
-                sheet4_Interrupcoes.push(['-', 'Nenhuma interrupção registrada neste plantão', 0, '00:00', 0, '0,0%', '0,0%']);
-            } else {
-                tagStats.forEach((t, idx) => {
-                    sheet4_Interrupcoes.push([
-                        idx + 1,
-                        t.tag,
-                        t.count,
-                        formatMMSS(t.totalSec),
-                        t.totalSec,
-                        `${t.pctOfZ}%`,
-                        `${t.pctOfX}%`
-                    ]);
-                });
-            }
-
-            return {
-                meta,
-                metrics,
-                sheet1_Resumo,
-                sheet2_Cronologico,
-                sheet3_PorLeito,
-                sheet4_Interrupcoes
-            };
-        }
-
-        // Calcula automaticamente a largura ideal das colunas para ficar legível no Google Planilhas
-        function autoFitColumns(rows) {
-            const colWidths = [];
-            rows.forEach((row, rIdx) => {
-                // Ignora linhas de título mescladas no cálculo de largura para não alargar demais a coluna A
-                if (rIdx <= 1) return;
-                row.forEach((cell, cIdx) => {
-                    const len = String(cell ?? '').length;
-                    colWidths[cIdx] = Math.min(65, Math.max(colWidths[cIdx] || 12, len + 4));
-                });
-            });
-            return colWidths.map(w => ({ wch: w }));
-        }
-
-        // ============================================================================
-        // EXPORTAÇÃO PRINCIPAL PARA GOOGLE PLANILHAS (.XLSX MULTI-ABAS + CÓPIA DIRETA)
-        // ============================================================================
-        function exportForGoogleSheets() {
-            const dataset = buildGoogleSheetsDataset();
-            const safeFilename = dataset.meta.shiftName.replace(/[^a-zA-Z0-9_-]/g, '_');
-            const dateStr = dataset.meta.observationDate || new Date().toISOString().split('T')[0];
-
-            // Verifica se a biblioteca SheetJS (XLSX) carregou corretamente
-            if (typeof XLSX !== 'undefined') {
-                const wb = XLSX.utils.book_new();
-
-                const ws1 = XLSX.utils.aoa_to_sheet(dataset.sheet1_Resumo);
-                ws1['!cols'] = autoFitColumns(dataset.sheet1_Resumo);
-                XLSX.utils.book_append_sheet(wb, ws1, '1. Resumo Geral');
-
-                const ws2 = XLSX.utils.aoa_to_sheet(dataset.sheet2_Cronologico);
-                ws2['!cols'] = autoFitColumns(dataset.sheet2_Cronologico);
-                XLSX.utils.book_append_sheet(wb, ws2, '2. Linha do Tempo');
-
-                const ws3 = XLSX.utils.aoa_to_sheet(dataset.sheet3_PorLeito);
-                ws3['!cols'] = autoFitColumns(dataset.sheet3_PorLeito);
-                XLSX.utils.book_append_sheet(wb, ws3, '3. Por Leito e Admissao');
-
-                const ws4 = XLSX.utils.aoa_to_sheet(dataset.sheet4_Interrupcoes);
-                ws4['!cols'] = autoFitColumns(dataset.sheet4_Interrupcoes);
-                XLSX.utils.book_append_sheet(wb, ws4, '4. Motivos Interrupcao');
-
-                XLSX.writeFile(wb, `GooglePlanilhas_ChronoUTI_${safeFilename}_${dateStr}.xlsx`);
-                showToast('Arquivo para Google Planilhas (.XLSX com 4 abas) baixado! Importe no Google Sheets.');
-            } else {
-                // Fallback seguro caso esteja offline sem CDN
-                const allRows = [
-                    ...dataset.sheet1_Resumo,
-                    [], [],
-                    ...dataset.sheet2_Cronologico,
-                    [], [],
-                    ...dataset.sheet3_PorLeito,
-                    [], [],
-                    ...dataset.sheet4_Interrupcoes
-                ];
-                const csvString = '\uFEFF' + allRows.map(row =>
-                    row.map(cell => `"${String(cell ?? '').replace(/"/g, '""')}"`).join(',')
-                ).join('\r\n');
-
-                const blob = new Blob([csvString], { type: 'text/csv;charset=utf-8;' });
-                const url = URL.createObjectURL(blob);
-                const a = document.createElement('a');
-                a.href = url;
-                a.download = `GooglePlanilhas_ChronoUTI_${safeFilename}_${dateStr}.csv`;
-                document.body.appendChild(a);
-                a.click();
-                document.body.removeChild(a);
-                URL.revokeObjectURL(url);
-                showToast('Arquivo CSV completo baixado para importar no Google Planilhas!');
-            }
-        }
-
-        // Copia toda a estrutura tabular separada por TAB (TSV) para colar direto na célula A1 do Google Planilhas
-        function copyAllDataForGoogleSheets() {
-            const dataset = buildGoogleSheetsDataset();
-            const unifiedRows = [
-                ...dataset.sheet1_Resumo,
-                [''],
-                ['================================================================================'],
-                [''],
-                ...dataset.sheet2_Cronologico,
-                [''],
-                ['================================================================================'],
-                [''],
-                ...dataset.sheet3_PorLeito,
-                [''],
-                ['================================================================================'],
-                [''],
-                ...dataset.sheet4_Interrupcoes
-            ];
-
-            const tsvContent = unifiedRows
-                .map(row => row.map(cell => String(cell ?? '').replace(/[\t\r\n]+/g, ' ')).join('\t'))
-                .join('\n');
-
-            copyTextFallback(tsvContent);
-            showToast('Planilha completa copiada! Abra o Google Planilhas (sheets.new), clique na célula A1 e aperte Ctrl+V.');
-        }
-
-        function copyTextFallback(text) {
-            if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).catch(() => legacyCopy(text));
-            } else {
-                legacyCopy(text);
-            }
-        }
-
-        function legacyCopy(text) {
-            const textarea = document.createElement('textarea');
-            textarea.value = text;
-            textarea.style.position = 'fixed';
-            textarea.style.opacity = '0';
-            document.body.appendChild(textarea);
-            textarea.select();
-            document.execCommand('copy');
-            document.body.removeChild(textarea);
-        }
-
-        // ============================================================================
-        // GERAÇÃO DO RELATÓRIO TEXTUAL COMPLETO NA TELA
+        // GERAÇÃO DO RELATÓRIO TEXTUAL COMPLETO
         // ============================================================================
         function renderTextSummary(metrics) {
-            const meta = collectFullFormMetadata();
+            const meta = getCurrentMetadata();
 
             const combined = [];
             metrics.allBeds.forEach(b => combined.push({ type: 'bed', start: b.startSec, end: b.endSec, tag: b.tag, note: b.note }));
@@ -2203,33 +1746,494 @@
             combined.sort((a, b) => a.start - b.start);
 
             let lines = [];
-            lines.push(`=== RELATÓRIO COMPLETO CHRONOUTI: ${meta.shiftName.toUpperCase()} ===`);
-            lines.push(`• Turno: ${meta.shiftPeriod} | Data: ${meta.observationDate} | Horário: ${meta.startHour} às ${meta.endHour}`);
-            lines.push(`• Enfermeiro Observado: ${meta.observedNurse} | TCLE Assinado: ${meta.tcleSigned} | Caracterização: ${meta.characterizationDone}`);
-            lines.push(`• Pesquisador: ${meta.observerName}`);
-            lines.push(`• Cenário da UTI: ${meta.unitTotalBeds} leitos | ${meta.unitAdmittedPatients} internados (Ocupação: ${meta.occupancyRate}) | ${meta.unitNursesCount} enfermeiros | ${meta.unitResidentsCount} residentes/aprimorandos`);
+            lines.push(`=== RELATÓRIO DE TEMPOS E MOVIMENTOS: ${meta.shiftName.toUpperCase()} ===`);
+            lines.push(`Data: ${meta.dateBR} | Turno: ${meta.shiftPeriod} | Horário: ${meta.startHour} às ${meta.endHour}`);
+            lines.push(`Enfermeiro Observado: ${meta.observedNurse} | TCLE Assinado: ${meta.tcleSigned ? 'Sim' : 'Não'} | Caracterização: ${meta.characterizationDone ? 'Realizada' : 'Não realizada'}`);
+            lines.push(`Pesquisador / Observador: ${meta.observer}`);
+            lines.push(`Unidade: ${meta.totalBeds ?? '-'} leitos | ${meta.admittedPatients ?? '-'} internados (Ocupação: ${meta.occupancyRate !== null ? meta.occupancyRate + '%' : '-'}) | ${meta.nursesCount ?? '-'} enfermeiros (Relação: ${meta.patientsPerNurse ?? '-'} pac/enf) | ${meta.residentsCount ?? '-'} residentes/aprimorandos`);
             lines.push(`------------------------------------------------------------------------`);
-            lines.push(`• Contagem Total (Tempo X)        = ${formatMMSS(metrics.totalX)} (${metrics.totalX}s)`);
-            lines.push(`• Tempo Útil Líquido (Y = X - Z)  = ${formatMMSS(metrics.usefulY)} (${metrics.usefulY}s)`);
-            lines.push(`• Tempo em Interrupções (Tempo Z) = ${formatMMSS(metrics.totalZ)} (${metrics.totalZ}s)`);
+            lines.push(`Contagem Total (Tempo X) = ${formatShortMMSS(metrics.totalX)} (${metrics.totalX}s)`);
+            lines.push(`Tempo Útil Líquido (Y = X - Z) = ${formatShortMMSS(metrics.usefulY)} (${metrics.pctUseful}%)`);
+            lines.push(`Tempo Total em Interrupções (Z) = ${formatShortMMSS(metrics.totalZ)} (${metrics.pctInterrupted}% | ${metrics.allInterruptions.length} ocorrências)`);
+            lines.push(`Tempo Fora de Parcelas (Deslocamentos/Intervalos) = ${formatShortMMSS(metrics.timeOutsideParcelsSec)}`);
             lines.push(`------------------------------------------------------------------------`);
-            lines.push(`LINHA DO TEMPO DE PARCELAS E INTERRUPÇÕES:`);
+            lines.push(`Registros das parcelas e interrupções:`);
 
             if (combined.length === 0) {
                 lines.push(`  (Nenhum registro efetuado ainda)`);
             } else {
                 combined.forEach(item => {
                     const dur = formatMMSS(item.end - item.start);
-                    const noteSuffix = item.note ? ` [Obs/NAS: ${item.note}]` : '';
+                    const noteSuffix = item.note ? ` [NAS/Obs: ${item.note}]` : '';
                     if (item.type === 'bed') {
-                        lines.push(`  • ${formatShortMMSS(item.start)} até ${formatShortMMSS(item.end)} → ${item.tag} (Duração bruta: ${dur})${noteSuffix}`);
+                        lines.push(`  • ${formatShortMMSS(item.start)} até ${formatShortMMSS(item.end)} em ${item.tag} (Duração bruta: ${dur})${noteSuffix}`);
                     } else {
-                        lines.push(`  • ${formatShortMMSS(item.start)} até ${formatShortMMSS(item.end)} → INTERRUPÇÃO: ${item.tag} (Duração: ${dur})${noteSuffix}`);
+                        lines.push(`  • ${formatShortMMSS(item.start)} até ${formatShortMMSS(item.end)} INTERRUPÇÃO: ${item.tag} (Duração: ${dur})${noteSuffix}`);
                     }
                 });
             }
 
             document.getElementById('text-report-preview').textContent = lines.join('\n');
+        }
+
+        // ============================================================================
+        // CONSTRUTOR ESTRUTURADO DAS 4 ABAS PARA O GOOGLE PLANILHAS
+        // ============================================================================
+        function buildGoogleSheetsDataset() {
+            const meta = getCurrentMetadata();
+            const metrics = computeMetrics();
+
+            const avgParcelGross = metrics.enrichedBeds.length > 0
+                ? Math.round(metrics.totalInParcelsGrossSec / metrics.enrichedBeds.length)
+                : 0;
+            const avgParcelNet = metrics.enrichedBeds.length > 0
+                ? Math.round(metrics.totalInParcelsNetSec / metrics.enrichedBeds.length)
+                : 0;
+            const avgIntDuration = metrics.allInterruptions.length > 0
+                ? Math.round(metrics.totalZ / metrics.allInterruptions.length)
+                : 0;
+
+            const sheet1Rows = [
+                { type: 'title', values: ['CHRONOUTI — RELATÓRIO COMPLETO DE TEMPOS E MOVIMENTOS (GOOGLE PLANILHAS)', '', '', ''] },
+                { type: 'subtitle', values: [`Exportado em: ${new Date().toLocaleString('pt-BR')} • Todos os dados da coleta preservados abaixo`, '', '', ''] },
+                { type: 'blank', values: ['', '', '', ''] },
+
+                { type: 'section', values: ['BLOCO A — IDENTIFICAÇÃO DA COLETA E DO PLANTÃO', 'VALOR REGISTRADO', 'DETALHE / STATUS', 'DE ONDE VEIO ESTE DADO (EXPLICAÇÃO)'] },
+                { type: 'data', values: ['Nome / Código do Plantão', meta.shiftName, 'Identificador principal', 'Campo "Nome / Código do Plantão" preenchido na Seção 1 do ChronoUTI.'] },
+                { type: 'data', values: ['Turno da Coleta', meta.shiftPeriod, 'Período do plantão', 'Seletor "Turno" (Manhã 06h30 ou Noite 18h30) na Seção 1.'] },
+                { type: 'data', values: ['Data da Observação', meta.dateBR, meta.dateRaw || '-', 'Campo "Data da Observação" registrado na Seção 1.'] },
+                { type: 'data', values: ['Enfermeiro Observado', meta.observedNurse, 'Profissional acompanhado', 'Campo "Enfermeiro a ser observado" na Seção 1.'] },
+                { type: 'data', values: ['Assinou o TCLE?', meta.tcleSigned ? 'SIM' : 'NÃO', meta.tcleSigned ? 'Consentimento confirmado' : 'Não assinado / Não marcado', 'Caixa de seleção "Assinou o TCLE" na Seção 1.'] },
+                { type: 'data', values: ['Caracterização Realizada?', meta.characterizationDone ? 'SIM' : 'NÃO', meta.characterizationDone ? 'Formulário aplicado' : 'Pendente / Não marcado', 'Caixa de seleção "Caracterização realizada" na Seção 1.'] },
+                { type: 'data', values: ['Pesquisador / Observador', meta.observer, 'Responsável pela coleta', 'Campo "Pesquisador / Observador" na Seção 1.'] },
+                { type: 'data', values: ['Hora de Início (Relógio)', meta.startHour, 'Horário real de início', 'Campo "Hora de Início" na Seção 1 (preenchido ao iniciar o cronômetro ou digitado).'] },
+                { type: 'data', values: ['Hora de Término (Relógio)', meta.endHour, 'Horário real de término', 'Campo "Hora de Término" na Seção 1 (preenchido ao encerrar o plantão ou digitado).'] },
+                { type: 'blank', values: ['', '', '', ''] },
+
+                { type: 'section', values: ['BLOCO B — INFORMAÇÕES DA UNIDADE / CENÁRIO DO PLANTÃO', 'VALOR REGISTRADO', 'INDICADOR CALCULADO', 'DE ONDE VEIO ESTE DADO (EXPLICAÇÃO)'] },
+                { type: 'data', values: ['Número Total de Leitos da Unidade', meta.totalBeds !== null ? meta.totalBeds : 'Não informado', 'Capacidade instalada', 'Campo "Número de leitos" na Seção 2 (Cenário do Plantão).'] },
+                { type: 'data', values: ['Número de Pacientes Internados', meta.admittedPatients !== null ? meta.admittedPatients : 'Não informado', 'Demanda no momento', 'Campo "Número de pacientes internados" na Seção 2.'] },
+                { type: 'kpi_teal', values: ['Taxa de Ocupação da Unidade (%)', meta.occupancyRate !== null ? `${String(meta.occupancyRate).replace('.', ',')}%` : 'Não calculável', meta.occupancyRate !== null ? `${meta.admittedPatients} internados de ${meta.totalBeds} leitos` : 'Faltam leitos ou internados', 'Cálculo automático: (Pacientes Internados ÷ Total de Leitos) × 100.'] },
+                { type: 'data', values: ['Número de Enfermeiros de Plantão', meta.nursesCount !== null ? meta.nursesCount : 'Não informado', 'Equipe de enfermeiros', 'Campo "Número de enfermeiros de plantão" na Seção 2.'] },
+                { type: 'kpi_teal', values: ['Relação Pacientes por Enfermeiro', meta.patientsPerNurse !== null ? `${String(meta.patientsPerNurse).replace('.', ',')} pac/enf` : 'Não calculável', 'Dimensionamento no turno', 'Cálculo automático: Pacientes Internados ÷ Enfermeiros de Plantão.'] },
+                { type: 'data', values: ['Residentes / Aprimorandos de Plantão', meta.residentsCount !== null ? meta.residentsCount : 'Não informado', 'Equipe em formação', 'Campo "Número de residentes/aprimorandos de plantão" na Seção 2.'] },
+                { type: 'blank', values: ['', '', '', ''] },
+
+                { type: 'section', values: ['BLOCO C — CONSOLIDAÇÃO MATEMÁTICA DOS TEMPOS (X, Y e Z)', 'TEMPO (MM:SS)', 'SEGUNDOS / PERCENTUAL', 'DE ONDE VEIO ESTE DADO (EXPLICAÇÃO)'] },
+                { type: 'kpi_dark', values: ['Tempo Total da Observação (Tempo X)', formatMMSS(metrics.totalX), `${metrics.totalX} seg (${secondsToDecimalMinutes(metrics.totalX)} min)`, 'Cronômetro Principal contínuo do início ao fim da passagem de plantão.'] },
+                { type: 'kpi_green', values: ['Tempo Útil Líquido Total (Y = X - Z)', formatMMSS(metrics.usefulY), `${metrics.usefulY} seg (${String(metrics.pctUseful).replace('.', ',')}% de X)`, 'Tempo efetivo livre de interrupções (Tempo Total X menos Tempo em Interrupções Z).'] },
+                { type: 'kpi_red', values: ['Tempo Total em Interrupções (Tempo Z)', formatMMSS(metrics.totalZ), `${metrics.totalZ} seg (${String(metrics.pctInterrupted).replace('.', ',')}% de X)`, 'Soma da duração de todas as interrupções paralelas registradas no cronômetro vermelho.'] },
+                { type: 'data', values: ['Quantidade Total de Interrupções', `${metrics.allInterruptions.length} ocorrência(s)`, `Média: ${formatMMSS(avgIntDuration)} / interrupção`, 'Total de vezes em que o cronômetro de interrupções foi acionado.'] },
+                { type: 'blank', values: ['', '', '', ''] },
+
+                { type: 'section', values: ['BLOCO D — DISTRIBUIÇÃO ENTRE LEITOS, ADMISSÕES E INTERVALOS', 'TEMPO (MM:SS)', 'DETALHAMENTO / MÉDIA', 'DE ONDE VEIO ESTE DADO (EXPLICAÇÃO)'] },
+                { type: 'data', values: ['Total de Parcelas Registradas (Leitos + Admissões)', `${metrics.enrichedBeds.length} parcela(s)`, `Bruto: ${formatMMSS(metrics.totalInParcelsGrossSec)} | Útil: ${formatMMSS(metrics.totalInParcelsNetSec)}`, 'Soma de todos os blocos cronometrados no módulo "Cronômetro Individual por Leito / Admissão".'] },
+                { type: 'data', values: ['Média Geral por Parcela (Bruto vs. Útil)', `Útil: ${formatMMSS(avgParcelNet)}`, `Bruto: ${formatMMSS(avgParcelGross)} por parcela`, 'Tempo médio gasto em cada leito ou admissão avaliado.'] },
+                { type: 'data', values: ['Parcelas de Leitos (Passagem de Leito)', `${metrics.bedsOnlyCount} leito(s)`, `Bruto: ${formatMMSS(metrics.bedsOnlyGrossSec)} | Útil: ${formatMMSS(metrics.bedsOnlyNetSec)}`, 'Soma apenas das parcelas identificadas como "Leito".'] },
+                { type: 'data', values: ['Parcelas de Admissões', `${metrics.admissionsOnlyCount} admissão(ões)`, `Bruto: ${formatMMSS(metrics.admissionsOnlyGrossSec)} | Útil: ${formatMMSS(metrics.admissionsOnlyNetSec)}`, 'Soma apenas das parcelas identificadas como "Admissão".'] },
+                { type: 'data', values: ['Tempo Fora de Parcelas (Deslocamentos / Esperas)', formatMMSS(metrics.timeOutsideParcelsSec), `${metrics.timeOutsideParcelsSec} seg fora de leitos/admissões`, 'Tempo em que o Cronômetro X rodou sem nenhum Leito/Admissão ativo (ex: deslocamento entre boxes ou uso de "Encerrar Atual e Manter X").'] }
+            ];
+
+            const combined = [];
+            metrics.enrichedBeds.forEach(b => {
+                combined.push({
+                    recordType: b.category,
+                    startSec: b.startSec,
+                    endSec: b.endSec,
+                    grossSec: b.grossSec,
+                    netSec: b.netSec,
+                    tag: b.tag,
+                    context: b.category === 'Admissão' ? 'Parcela de Admissão de Paciente' : 'Parcela de Passagem de Leito',
+                    note: b.note || ''
+                });
+            });
+
+            metrics.allInterruptions.forEach(i => {
+                const dur = Math.max(0, i.endSec - i.startSec);
+                combined.push({
+                    recordType: 'Interrupção',
+                    startSec: i.startSec,
+                    endSec: i.endSec,
+                    grossSec: dur,
+                    netSec: 0,
+                    tag: i.tag,
+                    context: `Ocorreu durante: ${findContextBedForInterruption(i, metrics.allBeds)}`,
+                    note: i.note || ''
+                });
+            });
+
+            combined.sort((a, b) => a.startSec - b.startSec);
+
+            const sheet2Headers = [
+                'Ordem (#)',
+                'Tipo de Evento',
+                'Início (MM:SS)',
+                'Fim (MM:SS)',
+                'Início (Segundos)',
+                'Fim (Segundos)',
+                'Duração Bruta (MM:SS)',
+                'Duração Bruta (Seg)',
+                'Tempo Útil Líquido (MM:SS)',
+                'Tempo Útil (Seg)',
+                'Identificação (Leito / Admissão / Tag)',
+                'Contexto / Onde Ocorreu',
+                'NAS / Observações Detalhadas'
+            ];
+
+            const sheet2Data = combined.map((r, idx) => [
+                idx + 1,
+                r.recordType,
+                formatMMSS(r.startSec),
+                formatMMSS(r.endSec),
+                r.startSec,
+                r.endSec,
+                formatMMSS(r.grossSec),
+                r.grossSec,
+                r.recordType === 'Interrupção' ? '00:00 (Descontado)' : formatMMSS(r.netSec),
+                r.recordType === 'Interrupção' ? 0 : r.netSec,
+                r.tag,
+                r.context,
+                r.note || '-'
+            ]);
+
+            const sheet3Headers = [
+                'Ordem',
+                'Tipo',
+                'Leito / Admissão',
+                'Início (MM:SS)',
+                'Fim (MM:SS)',
+                'Tempo Bruto (MM:SS)',
+                'Tempo Bruto (Seg)',
+                'Qtd. Interrupções Sofridas',
+                'Tempo Interrompido (MM:SS)',
+                'Tempo Interrompido (Seg)',
+                'Tempo Útil Líquido (MM:SS)',
+                'Tempo Útil (Seg)',
+                '% Tempo Útil na Parcela',
+                'NAS / Observação do Paciente',
+                'Detalhamento das Interrupções Nesta Parcela'
+            ];
+
+            const sheet3Data = metrics.enrichedBeds.map((b, idx) => {
+                const pctParcelUseful = b.grossSec > 0 ? `${String(((b.netSec / b.grossSec) * 100).toFixed(1)).replace('.', ',')}%` : '100%';
+                return [
+                    idx + 1,
+                    b.category,
+                    b.tag,
+                    formatMMSS(b.startSec),
+                    formatMMSS(b.endSec),
+                    formatMMSS(b.grossSec),
+                    b.grossSec,
+                    b.intCount,
+                    formatMMSS(b.intSec),
+                    b.intSec,
+                    formatMMSS(b.netSec),
+                    b.netSec,
+                    pctParcelUseful,
+                    b.note || '-',
+                    b.intDetails.length > 0 ? b.intDetails.join(' | ') : 'Sem interrupções'
+                ];
+            });
+
+            const sheet4Headers = [
+                'Posição no Ranking',
+                'Motivo / Tag da Interrupção',
+                'Quantidade de Vezes (Ocorrências)',
+                'Tempo Total Perdido (MM:SS)',
+                'Tempo Total Perdido (Segundos)',
+                'Tempo Médio por Ocorrência (MM:SS)',
+                '% sobre o Tempo de Interrupções (Z)',
+                '% sobre o Tempo Total do Plantão (X)'
+            ];
+
+            const sheet4Data = metrics.reasonRanking.map(r => [
+                r.rank,
+                r.tag,
+                r.count,
+                formatMMSS(r.totalSec),
+                r.totalSec,
+                formatMMSS(r.avgSec),
+                `${String(r.pctOfZ).replace('.', ',')}%`,
+                `${String(r.pctOfX).replace('.', ',')}%`
+            ]);
+
+            return {
+                meta,
+                metrics,
+                sheet1Rows,
+                sheet2Headers,
+                sheet2Data,
+                sheet3Headers,
+                sheet3Data,
+                sheet4Headers,
+                sheet4Data
+            };
+        }
+
+        // ============================================================================
+        // EXPORTAÇÃO MULTI-ABAS (.XLSX ESTILIZADO PARA IMPORTAR NO GOOGLE PLANILHAS)
+        // ============================================================================
+        function exportToGoogleSheetsXLSX() {
+            if (typeof XLSX === 'undefined') {
+                showToast('Biblioteca XLSX não carregada. Use o botão "Copiar para Colar no Google Planilhas".');
+                return;
+            }
+
+            const data = buildGoogleSheetsDataset();
+            const wb = XLSX.utils.book_new();
+
+            const borderThin = {
+                top: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                bottom: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                left: { style: 'thin', color: { rgb: 'CBD5E1' } },
+                right: { style: 'thin', color: { rgb: 'CBD5E1' } }
+            };
+
+            const styleTitle = {
+                font: { name: 'Arial', sz: 13, bold: true, color: { rgb: 'FFFFFF' } },
+                fill: { fgColor: { rgb: '0F172A' } },
+                alignment: { vertical: 'center', horizontal: 'left' }
+            };
+
+            const styleSubtitle = {
+                font: { name: 'Arial', sz: 9, italic: true, color: { rgb: '334155' } },
+                fill: { fgColor: { rgb: 'E2E8F0' } },
+                alignment: { vertical: 'center', horizontal: 'left' }
+            };
+
+            const styleSectionHeader = {
+                font: { name: 'Arial', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+                fill: { fgColor: { rgb: '0D9488' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleTableHeader = {
+                font: { name: 'Arial', sz: 10, bold: true, color: { rgb: 'FFFFFF' } },
+                fill: { fgColor: { rgb: '1E293B' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'center', wrapText: true }
+            };
+
+            const styleDataLabel = {
+                font: { name: 'Arial', sz: 10, bold: true, color: { rgb: '1E293B' } },
+                fill: { fgColor: { rgb: 'F8FAFC' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleDataValue = {
+                font: { name: 'Arial', sz: 10, bold: false, color: { rgb: '0F172A' } },
+                fill: { fgColor: { rgb: 'FFFFFF' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleDataExplain = {
+                font: { name: 'Arial', sz: 9, italic: false, color: { rgb: '475569' } },
+                fill: { fgColor: { rgb: 'FFFFFF' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleKpiTeal = {
+                font: { name: 'Arial', sz: 10, bold: true, color: { rgb: '115E59' } },
+                fill: { fgColor: { rgb: 'CCFBF1' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleKpiDark = {
+                font: { name: 'Arial', sz: 11, bold: true, color: { rgb: 'FFFFFF' } },
+                fill: { fgColor: { rgb: '0F172A' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleKpiGreen = {
+                font: { name: 'Arial', sz: 11, bold: true, color: { rgb: '065F46' } },
+                fill: { fgColor: { rgb: 'D1FAE5' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const styleKpiRed = {
+                font: { name: 'Arial', sz: 11, bold: true, color: { rgb: '9F1239' } },
+                fill: { fgColor: { rgb: 'FFE4E6' } },
+                border: borderThin,
+                alignment: { vertical: 'center', horizontal: 'left', wrapText: true }
+            };
+
+            const ws1AoA = data.sheet1Rows.map(r => r.values);
+            const ws1 = XLSX.utils.aoa_to_sheet(ws1AoA);
+            ws1['!merges'] = [
+                { s: { r: 0, c: 0 }, e: { r: 0, c: 3 } },
+                { s: { r: 1, c: 0 }, e: { r: 1, c: 3 } }
+            ];
+            ws1['!cols'] = [{ wch: 44 }, { wch: 28 }, { wch: 32 }, { wch: 64 }];
+            ws1['!rows'] = data.sheet1Rows.map(r => ({ hpt: r.type === 'title' ? 28 : (r.type === 'section' ? 24 : 21) }));
+
+            data.sheet1Rows.forEach((rowObj, rIdx) => {
+                for (let cIdx = 0; cIdx < 4; cIdx++) {
+                    const cellRef = XLSX.utils.encode_cell({ r: rIdx, c: cIdx });
+                    if (!ws1[cellRef]) ws1[cellRef] = { t: 's', v: '' };
+
+                    if (rowObj.type === 'title') ws1[cellRef].s = styleTitle;
+                    else if (rowObj.type === 'subtitle') ws1[cellRef].s = styleSubtitle;
+                    else if (rowObj.type === 'section') ws1[cellRef].s = styleSectionHeader;
+                    else if (rowObj.type === 'kpi_teal') ws1[cellRef].s = cIdx === 3 ? styleDataExplain : styleKpiTeal;
+                    else if (rowObj.type === 'kpi_dark') ws1[cellRef].s = cIdx === 3 ? styleDataExplain : styleKpiDark;
+                    else if (rowObj.type === 'kpi_green') ws1[cellRef].s = cIdx === 3 ? styleDataExplain : styleKpiGreen;
+                    else if (rowObj.type === 'kpi_red') ws1[cellRef].s = cIdx === 3 ? styleDataExplain : styleKpiRed;
+                    else if (rowObj.type === 'data') {
+                        if (cIdx === 0) ws1[cellRef].s = styleDataLabel;
+                        else if (cIdx === 3) ws1[cellRef].s = styleDataExplain;
+                        else ws1[cellRef].s = styleDataValue;
+                    }
+                }
+            });
+            XLSX.utils.book_append_sheet(wb, ws1, '1. Resumo Geral');
+
+            function createStyledTableSheet(titleText, headers, rows, colWidths, rowColorFn) {
+                const aoa = [
+                    [titleText],
+                    [`Plantão: ${data.meta.shiftName} | Data: ${data.meta.dateBR} | Turno: ${data.meta.shiftPeriod} | Enfermeiro Observado: ${data.meta.observedNurse}`],
+                    [],
+                    headers,
+                    ...(rows.length > 0 ? rows : [['Nenhum registro efetuado nesta categoria durante a observação.']])
+                ];
+                const ws = XLSX.utils.aoa_to_sheet(aoa);
+                const lastCol = headers.length - 1;
+                ws['!merges'] = [
+                    { s: { r: 0, c: 0 }, e: { r: 0, c: lastCol } },
+                    { s: { r: 1, c: 0 }, e: { r: 1, c: lastCol } }
+                ];
+                ws['!cols'] = colWidths.map(w => ({ wch: w }));
+
+                for (let c = 0; c <= lastCol; c++) {
+                    const c0 = XLSX.utils.encode_cell({ r: 0, c });
+                    const c1 = XLSX.utils.encode_cell({ r: 1, c });
+                    const c3 = XLSX.utils.encode_cell({ r: 3, c });
+                    if (!ws[c0]) ws[c0] = { t: 's', v: '' };
+                    if (!ws[c1]) ws[c1] = { t: 's', v: '' };
+                    if (!ws[c3]) ws[c3] = { t: 's', v: '' };
+                    ws[c0].s = styleTitle;
+                    ws[c1].s = styleSubtitle;
+                    ws[c3].s = styleTableHeader;
+                }
+
+                const totalDataRows = Math.max(1, rows.length);
+                for (let r = 0; r < totalDataRows; r++) {
+                    const sheetRowIdx = 4 + r;
+                    const customFill = (rows.length > 0 && rowColorFn) ? rowColorFn(rows[r], r) : (r % 2 === 0 ? 'FFFFFF' : 'F8FAFC');
+                    for (let c = 0; c <= lastCol; c++) {
+                        const cellRef = XLSX.utils.encode_cell({ r: sheetRowIdx, c });
+                        if (!ws[cellRef]) ws[cellRef] = { t: 's', v: '' };
+                        ws[cellRef].s = {
+                            font: { name: 'Arial', sz: 10, bold: c === 1 || c === 2, color: { rgb: '0F172A' } },
+                            fill: { fgColor: { rgb: customFill } },
+                            border: borderThin,
+                            alignment: { vertical: 'center', horizontal: typeof ws[cellRef].v === 'number' ? 'center' : 'left', wrapText: true }
+                        };
+                    }
+                }
+                return ws;
+            }
+
+            const ws2 = createStyledTableSheet(
+                '2. LINHA DO TEMPO CRONOLÓGICA COMPLETA (PARCELAS E INTERRUPÇÕES)',
+                data.sheet2Headers,
+                data.sheet2Data,
+                [10, 16, 15, 15, 16, 15, 20, 18, 22, 16, 28, 34, 42],
+                (row) => {
+                    if (row[1] === 'Interrupção') return 'FFE4E6';
+                    if (row[1] === 'Admissão') return 'E0E7FF';
+                    return 'EFF6FF';
+                }
+            );
+            XLSX.utils.book_append_sheet(wb, ws2, '2. Linha do Tempo');
+
+            const ws3 = createStyledTableSheet(
+                '3. COMPARATIVO CONSOLIDADO POR LEITO E ADMISSÃO (BRUTO VS. LÍQUIDO)',
+                data.sheet3Headers,
+                data.sheet3Data,
+                [9, 14, 22, 15, 15, 19, 17, 20, 22, 20, 22, 17, 20, 32, 46],
+                (row, idx) => (idx % 2 === 0 ? 'FFFFFF' : 'F0FDF4')
+            );
+            XLSX.utils.book_append_sheet(wb, ws3, '3. Por Leito e Admissao');
+
+            const ws4 = createStyledTableSheet(
+                '4. RANKING DOS MOTIVOS DE INTERRUPÇÃO ACIONADOS',
+                data.sheet4Headers,
+                data.sheet4Data,
+                [18, 36, 26, 24, 24, 28, 28, 28],
+                (row, idx) => (idx % 2 === 0 ? 'FFF1F2' : 'FFFFFF')
+            );
+            XLSX.utils.book_append_sheet(wb, ws4, '4. Motivos Interrupcao');
+
+            const safeFilename = data.meta.shiftName.replace(/[^a-zA-Z0-9_-]/g, '_');
+            const fileName = `ChronoUTI_GooglePlanilhas_${safeFilename}_${data.meta.dateRaw || 'coleta'}.xlsx`;
+            XLSX.writeFile(wb, fileName);
+
+            showToast('Arquivo .XLSX multi-abas gerado! No Google Planilhas, vá em Arquivo → Importar.');
+        }
+
+        // ============================================================================
+        // CÓPIA DIRETA TABULAR (CTRL+V NA CÉLULA A1 DO GOOGLE PLANILHAS)
+        // ============================================================================
+        function copyForGoogleSheetsPaste(silent = false) {
+            const data = buildGoogleSheetsDataset();
+            const tsvLines = [];
+
+            const cleanCell = (val) => String(val ?? '').replace(/[\t\r\n]+/g, ' ').trim();
+            const pushRow = (arr) => tsvLines.push(arr.map(cleanCell).join('\t'));
+
+            data.sheet1Rows.forEach(r => pushRow(r.values));
+            pushRow([]);
+            pushRow([]);
+
+            pushRow(['=== 2. LINHA DO TEMPO CRONOLÓGICA COMPLETA ===']);
+            pushRow(data.sheet2Headers);
+            if (data.sheet2Data.length === 0) pushRow(['Nenhum registro efetuado']);
+            else data.sheet2Data.forEach(r => pushRow(r));
+            pushRow([]);
+            pushRow([]);
+
+            pushRow(['=== 3. CONSOLIDADO POR LEITO E ADMISSÃO ===']);
+            pushRow(data.sheet3Headers);
+            if (data.sheet3Data.length === 0) pushRow(['Nenhum leito ou admissão registrado']);
+            else data.sheet3Data.forEach(r => pushRow(r));
+            pushRow([]);
+            pushRow([]);
+
+            pushRow(['=== 4. RANKING DE MOTIVOS DE INTERRUPÇÃO ===']);
+            pushRow(data.sheet4Headers);
+            if (data.sheet4Data.length === 0) pushRow(['Nenhuma interrupção registrada']);
+            else data.sheet4Data.forEach(r => pushRow(r));
+
+            const tsvPayload = tsvLines.join('\n');
+
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(tsvPayload).then(() => {
+                    if (!silent) {
+                        showToast('Tabela completa copiada! Abra uma planilha do Google e aperte Ctrl+V na célula A1.');
+                    }
+                }).catch(() => fallbackCopyText(tsvPayload, silent));
+            } else {
+                fallbackCopyText(tsvPayload, silent);
+            }
+        }
+
+        function fallbackCopyText(text, silent) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            document.body.appendChild(textarea);
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            if (!silent) {
+                showToast('Copiado! Cole (Ctrl+V) na célula A1 do Google Planilhas.');
+            }
         }
 
         // ============================================================================
@@ -2297,7 +2301,7 @@
                     startSec,
                     endSec,
                     note,
-                    bedTag: 'Inserção manual'
+                    bedTag: ''
                 });
             }
 
@@ -2310,32 +2314,36 @@
             showToast('Marca temporal adicionada à planilha!');
         }
 
-        function copySummaryToClipboard() {
-            const text = document.getElementById('text-report-preview').textContent;
-            copyTextFallback(text);
-            showToast('Relatório textual copiado! Você já pode colar (Ctrl+V) no Word ou Google Docs.');
+        // ============================================================================
+        // HISTÓRICO DE PLANTÕES (COM TODOS OS NOVOS METADADOS E PERSISTÊNCIA LOCAL)
+        // ============================================================================
+        function persistSessionsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY_SESSIONS, JSON.stringify(appState.savedSessions));
+            } catch (e) {
+                console.warn('Falha ao salvar no localStorage:', e);
+            }
         }
 
-        // ============================================================================
-        // HISTÓRICO DE PLANTÕES (PRESERVANDO TODOS OS DADOS DO FORMULÁRIO) E RESET
-        // ============================================================================
         function saveCurrentToHistory() {
             const metrics = computeMetrics();
+            const meta = getCurrentMetadata();
+
             const snapshot = {
                 id: 'sess_' + Date.now(),
-                name: document.getElementById('meta-shift-name').value || 'Plantão sem nome',
-                period: document.getElementById('meta-shift-period').value,
-                observedNurse: document.getElementById('meta-observed-nurse').value,
-                tcleSigned: document.getElementById('meta-tcle-signed').checked,
-                characterizationDone: document.getElementById('meta-characterization-done').checked,
-                date: document.getElementById('meta-date').value,
-                observer: document.getElementById('meta-observer').value,
-                startHour: document.getElementById('meta-start-hour').value,
-                endHour: document.getElementById('meta-end-hour').value,
-                unitTotalBeds: document.getElementById('unit-total-beds').value,
-                unitAdmittedPatients: document.getElementById('unit-admitted-patients').value,
-                unitNursesCount: document.getElementById('unit-nurses-count').value,
-                unitResidentsCount: document.getElementById('unit-residents-count').value,
+                name: meta.shiftName,
+                period: meta.shiftPeriod,
+                observedNurse: meta.observedNurse,
+                tcleSigned: meta.tcleSigned,
+                characterizationDone: meta.characterizationDone,
+                date: meta.dateRaw,
+                observer: meta.observer,
+                startHour: meta.startHour === 'Não informado' ? '' : meta.startHour,
+                endHour: meta.endHour === 'Não informado' ? '' : meta.endHour,
+                totalBeds: meta.totalBeds,
+                admittedPatients: meta.admittedPatients,
+                nursesCount: meta.nursesCount,
+                residentsCount: meta.residentsCount,
                 totalX: metrics.totalX,
                 usefulY: metrics.usefulY,
                 totalZ: metrics.totalZ,
@@ -2344,15 +2352,7 @@
             };
             appState.savedSessions.unshift(snapshot);
             document.getElementById('saved-count').textContent = String(appState.savedSessions.length);
-            persistAllToStorage(true);
-        }
-
-        function deleteSavedSession(id) {
-            appState.savedSessions = appState.savedSessions.filter(s => s.id !== id);
-            document.getElementById('saved-count').textContent = String(appState.savedSessions.length);
-            persistAllToStorage(true);
-            openSavedSessionsModal();
-            showToast('Plantão removido do histórico salvo.');
+            persistSessionsToStorage();
         }
 
         function openSavedSessionsModal() {
@@ -2360,26 +2360,20 @@
             const listEl = document.getElementById('saved-sessions-list');
 
             if (appState.savedSessions.length === 0) {
-                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum plantão encerrado e salvo ainda. Quando você clicar em "Encerrar Plantão", ele ficará guardado permanentemente neste navegador.</p>`;
+                listEl.innerHTML = `<p class="text-xs text-slate-400 text-center py-6">Nenhum plantão encerrado e salvo ainda. Quando você clicar em "Encerrar Plantão", ele ficará guardado aqui.</p>`;
             } else {
                 listEl.innerHTML = appState.savedSessions.map(s => `
                     <div class="p-3 flex flex-wrap items-center justify-between gap-2 hover:bg-slate-50 rounded-lg">
                         <div>
-                            <div class="font-bold text-sm text-slate-800">${escapeHtml(s.name)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(s.period)} • ${escapeHtml(s.date)})</span></div>
-                            <div class="text-xs text-slate-500">Enf. Observado: ${escapeHtml(s.observedNurse || 'Não informado')}</div>
+                            <div class="font-bold text-sm text-slate-800">${escapeHtml(s.name)} <span class="text-xs font-normal text-slate-500">(${escapeHtml(s.period)} • ${formatDateBR(s.date)})</span></div>
+                            <div class="text-xs text-slate-600">Enf. Observado: ${escapeHtml(s.observedNurse || '-')} • Leitos/Intern.: ${s.totalBeds ?? '-'}/${s.admittedPatients ?? '-'}</div>
                             <div class="text-xs text-slate-500 font-mono">Total X: ${formatMMSS(s.totalX)} | Útil Y: ${formatMMSS(s.usefulY)} | Interrupções Z: ${formatMMSS(s.totalZ)}</div>
                         </div>
-                        <div class="flex items-center gap-2">
-                            <button onclick="restoreSavedSession('${s.id}')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 cursor-pointer">
-                                Abrir na Planilha
-                            </button>
-                            <button onclick="deleteSavedSession('${s.id}')" title="Excluir este plantão do histórico" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition cursor-pointer">
-                                <i data-lucide="trash-2" class="w-4 h-4"></i>
-                            </button>
-                        </div>
+                        <button onclick="restoreSavedSession('${s.id}')" class="px-3 py-1.5 rounded-lg bg-teal-600 text-white text-xs font-bold hover:bg-teal-700 cursor-pointer">
+                            Abrir e Exportar
+                        </button>
                     </div>
                 `).join('');
-                lucide.createIcons();
             }
 
             modal.classList.remove('hidden');
@@ -2390,6 +2384,14 @@
             const modal = document.getElementById('saved-sessions-modal');
             modal.classList.add('hidden');
             modal.classList.remove('flex');
+        }
+
+        function clearSavedSessionsHistory() {
+            appState.savedSessions = [];
+            document.getElementById('saved-count').textContent = '0';
+            persistSessionsToStorage();
+            openSavedSessionsModal();
+            showToast('Histórico salvo limpo.');
         }
 
         function restoreSavedSession(id) {
@@ -2406,19 +2408,21 @@
             document.getElementById('meta-observer').value = found.observer || '';
             document.getElementById('meta-start-hour').value = found.startHour || '';
             document.getElementById('meta-end-hour').value = found.endHour || '';
-            document.getElementById('unit-total-beds').value = found.unitTotalBeds || '';
-            document.getElementById('unit-admitted-patients').value = found.unitAdmittedPatients || '';
-            document.getElementById('unit-nurses-count').value = found.unitNursesCount || '';
-            document.getElementById('unit-residents-count').value = found.unitResidentsCount || '';
+
+            document.getElementById('unit-total-beds').value = found.totalBeds ?? '';
+            document.getElementById('unit-admitted-patients').value = found.admittedPatients ?? '';
+            document.getElementById('unit-nurses-count').value = found.nursesCount ?? '';
+            document.getElementById('unit-residents-count').value = found.residentsCount ?? '';
 
             appState.status = 'finished';
             appState.elapsedSeconds = found.totalX;
             appState.activeBed = null;
             appState.activeInterruption = null;
-            appState.beds = JSON.parse(JSON.stringify(found.beds));
-            appState.interruptions = JSON.parse(JSON.stringify(found.interruptions));
+            appState.beds = JSON.parse(JSON.stringify(found.beds || []));
+            appState.interruptions = JSON.parse(JSON.stringify(found.interruptions || []));
 
             closeSavedSessionsModal();
+            updateUnitDerivedIndicators();
             updateAllUI();
             showToast(`Plantão "${found.name}" restaurado com todos os dados!`);
         }
@@ -2447,6 +2451,8 @@
             document.getElementById('next-bed-input').value = 'Leito 1';
             document.getElementById('current-bed-note').value = '';
             document.getElementById('interruption-custom-desc').value = '';
+            document.getElementById('meta-start-hour').value = '';
+            document.getElementById('meta-end-hour').value = '';
 
             closeConfirmResetModal();
             updateAllUI();
