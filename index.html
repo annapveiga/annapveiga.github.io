@@ -1271,6 +1271,53 @@
         // ============================================================================
         // CONTROLE DE PARCELAS POR LEITO / ADMISSÃO
         // ============================================================================
+        // Trechos do mesmo leito retomado compartilham o mesmo grupo
+        function groupOf(b) {
+            return b.groupId || b.id;
+        }
+
+        function closedSegmentsOf(b) {
+            return appState.beds.filter(x => groupOf(x) === groupOf(b));
+        }
+
+        // Último leito/admissão encerrado. Só vale retomar enquanto nenhum outro foi iniciado depois dele.
+        function lastClosedBed() {
+            if (appState.activeBed) return null;
+            return appState.beds.reduce((last, b) => (!last || b.startSec >= last.startSec) ? b : last, null);
+        }
+
+        // NAS, observação e identificação valem para todos os trechos do mesmo leito
+        function syncGroupField(source, field) {
+            closedSegmentsOf(source).forEach(b => { b[field] = source[field]; });
+            if (appState.activeBed && groupOf(appState.activeBed) === groupOf(source)) {
+                appState.activeBed[field] = source[field];
+            }
+        }
+
+        function resumeBed(previous, startSec) {
+            const noteEl = document.getElementById('current-bed-note');
+            const nasEl = document.getElementById('current-bed-nas');
+            // o que foi digitado no intervalo é somado ao que o leito já tinha
+            const typedNote = noteEl.value.trim();
+            const note = [previous.note, typedNote !== previous.note ? typedNote : ''].filter(Boolean).join('; ');
+            const nas = nasEl.value || previous.nas || '';
+
+            appState.activeBed = {
+                id: newId('bed'),
+                groupId: groupOf(previous),
+                tag: previous.tag,
+                category: categoryOf(previous),
+                startSec,
+                note,
+                nas
+            };
+            noteEl.value = note;
+            nasEl.value = nas;
+            syncGroupField(appState.activeBed, 'note');
+            syncGroupField(appState.activeBed, 'nas');
+            appState.nextBedNumber = nextNumberFor(appState.parcelMode);
+        }
+
         function openBed(tag, startSec) {
             appState.activeBed = {
                 id: newId('bed'),
@@ -1311,6 +1358,14 @@
                 return;
             }
             const sec = nowSeconds();
+            const previous = lastClosedBed();
+            if (previous && previous.tag === tag) {
+                const before = unionSeconds(closedSegmentsOf(previous));
+                resumeBed(previous, sec);
+                updateAllUI();
+                showToast(`${tag} retomado aos ${formatHMS(sec)}, somando a partir de ${formatHMS(before)}`);
+                return;
+            }
             closeActiveBedInternal(sec);
             openBed(tag, sec);
             updateAllUI();
@@ -1336,6 +1391,7 @@
         function updateCurrentBedLiveNote(val) {
             if (appState.activeBed) {
                 appState.activeBed.note = val;
+                syncGroupField(appState.activeBed, 'note');
                 updateAllUI();
             }
         }
@@ -1344,6 +1400,7 @@
             el.value = cleanNas(el.value);
             if (appState.activeBed) {
                 appState.activeBed.nas = el.value;
+                syncGroupField(appState.activeBed, 'nas');
                 updateAllUI();
             }
         }
@@ -1508,13 +1565,16 @@
         }
 
         function findContextBedForInterruption(intItem, allBeds) {
-            const overlapping = [];
+            const byGroup = new Map();
             allBeds.forEach(b => {
                 const ov = getOverlapSeconds(b.startSec, b.endSec, intItem.startSec, intItem.endSec);
                 if (ov > 0) {
-                    overlapping.push(`${b.tag} (${formatHMS(ov)})`);
+                    const found = byGroup.get(groupOf(b)) || { tag: b.tag, sec: 0 };
+                    found.sec += ov;
+                    byGroup.set(groupOf(b), found);
                 }
             });
+            const overlapping = [...byGroup.values()].map(g => `${g.tag} (${formatHMS(g.sec)})`);
             if (overlapping.length > 0) return overlapping.join(', ');
             if (intItem.bedTag) return intItem.bedTag;
             return 'Fora de parcela (Intervalo entre leitos/geral)';
@@ -1595,14 +1655,6 @@
             const sumInterruptionSec = allInterruptions.reduce((acc, item) => acc + Math.max(0, item.endSec - item.startSec), 0);
             const usefulY = Math.max(0, totalX - totalZ);
 
-            let bedsOnlyCount = 0;
-            let bedsOnlyGrossSec = 0;
-            let bedsOnlyNetSec = 0;
-
-            let admissionsOnlyCount = 0;
-            let admissionsOnlyGrossSec = 0;
-            let admissionsOnlyNetSec = 0;
-
             const enrichedBeds = allBeds.map(b => {
                 const grossSec = Math.max(0, b.endSec - b.startSec);
                 let intSec = 0;
@@ -1621,16 +1673,6 @@
                 const netSec = Math.max(0, grossSec - intSec);
                 const isAdmission = categoryOf(b) === 'Admissão';
 
-                if (isAdmission) {
-                    admissionsOnlyCount++;
-                    admissionsOnlyGrossSec += grossSec;
-                    admissionsOnlyNetSec += netSec;
-                } else {
-                    bedsOnlyCount++;
-                    bedsOnlyGrossSec += grossSec;
-                    bedsOnlyNetSec += netSec;
-                }
-
                 return {
                     ...b,
                     category: isAdmission ? 'Admissão' : 'Leito',
@@ -1641,6 +1683,45 @@
                     intDetails
                 };
             });
+
+            // Um registro por leito: soma os trechos retomados (o intervalo entre eles não entra)
+            const groups = new Map();
+            [...enrichedBeds].sort((x, y) => x.startSec - y.startSec).forEach(b => {
+                if (!groups.has(groupOf(b))) groups.set(groupOf(b), []);
+                groups.get(groupOf(b)).push(b);
+            });
+
+            const consolidatedBeds = [...groups.values()].map(segments => {
+                const sum = key => segments.reduce((acc, x) => acc + x[key], 0);
+                const last = segments[segments.length - 1];
+                const intDetails = [];
+                allInterruptions.forEach(i => {
+                    const ov = segments.reduce((acc, x) => acc + getOverlapSeconds(x.startSec, x.endSec, i.startSec, i.endSec), 0);
+                    if (ov > 0) intDetails.push(`${i.tag} (${formatHMS(i.startSec)}-${formatHMS(i.endSec)} = ${formatHMS(ov)})`);
+                });
+                return {
+                    ...last,
+                    startSec: segments[0].startSec,
+                    endSec: last.endSec,
+                    grossSec: sum('grossSec'),
+                    intSec: sum('intSec'),
+                    netSec: sum('netSec'),
+                    intCount: intDetails.length,
+                    intDetails,
+                    segments
+                };
+            });
+
+            const ofCategory = name => consolidatedBeds.filter(b => b.category === name);
+            const total = (list, key) => list.reduce((acc, x) => acc + x[key], 0);
+            const bedsOnly = ofCategory('Leito');
+            const admissionsOnly = ofCategory('Admissão');
+            const bedsOnlyCount = bedsOnly.length;
+            const bedsOnlyGrossSec = total(bedsOnly, 'grossSec');
+            const bedsOnlyNetSec = total(bedsOnly, 'netSec');
+            const admissionsOnlyCount = admissionsOnly.length;
+            const admissionsOnlyGrossSec = total(admissionsOnly, 'grossSec');
+            const admissionsOnlyNetSec = total(admissionsOnly, 'netSec');
 
             const totalInParcelsGrossSec = bedsOnlyGrossSec + admissionsOnlyGrossSec;
             const totalInParcelsNetSec = bedsOnlyNetSec + admissionsOnlyNetSec;
@@ -1679,6 +1760,7 @@
                 pctInterrupted: totalX > 0 ? Number(((totalZ / totalX) * 100).toFixed(1)) : 0,
                 allBeds,
                 enrichedBeds,
+                consolidatedBeds,
                 allInterruptions,
                 bedsOnlyCount,
                 bedsOnlyGrossSec,
@@ -1706,12 +1788,16 @@
             if (appState.activeBed) {
                 const start = appState.activeBed.startSec;
                 const bedGross = Math.max(0, metrics.totalX - start);
-                const bedIntCount = metrics.allInterruptions.filter(i => getOverlapSeconds(start, metrics.totalX, i.startSec, i.endSec) > 0).length;
-                const bedIntSec = unionSeconds(metrics.allInterruptions, start, metrics.totalX);
+                const group = metrics.consolidatedBeds.find(g => groupOf(g) === groupOf(appState.activeBed));
+                const bedIntCount = group.intCount;
+                const bedIntSec = group.intSec;
+                const previousSec = group.grossSec - bedGross;
 
-                document.getElementById('bed-timer-display').textContent = formatHMS(bedGross);
-                document.getElementById('bed-net-timer-display').textContent = formatHMS(bedGross - bedIntSec);
-                document.getElementById('bed-interval-span').textContent = `Início: ${formatHMS(start)} → Agora: ${formatHMS(metrics.totalX)}`;
+                document.getElementById('bed-timer-display').textContent = formatHMS(group.grossSec);
+                document.getElementById('bed-net-timer-display').textContent = formatHMS(group.netSec);
+                document.getElementById('bed-interval-span').textContent = group.segments.length > 1
+                    ? `Retomado em ${formatHMS(start)} → Agora: ${formatHMS(metrics.totalX)} (antes: ${formatHMS(previousSec)})`
+                    : `Início: ${formatHMS(start)} → Agora: ${formatHMS(metrics.totalX)}`;
                 document.getElementById('bed-interruption-count-span').textContent = `${bedIntCount} interrupção(ões) nesta parcela (-${formatHMS(bedIntSec)})`;
             }
 
@@ -1741,7 +1827,7 @@
             document.getElementById('kpi-interruption-z').textContent = formatHMS(metrics.totalZ);
             document.getElementById('kpi-interruption-z-verbose').textContent = `${metrics.allInterruptions.length} interrupção(ões) registrada(s)`;
 
-            const bedsCount = metrics.allBeds.length;
+            const bedsCount = metrics.consolidatedBeds.length;
             document.getElementById('kpi-beds-count').textContent = String(bedsCount);
             const avgNetBed = bedsCount > 0 ? Math.round(metrics.totalInParcelsNetSec / bedsCount) : 0;
             document.getElementById('kpi-beds-avg').textContent = `Média útil: ${formatHMS(avgNetBed)} por parcela`;
@@ -1817,7 +1903,10 @@
                 btnEndCurrentBed.disabled = true;
                 document.getElementById('bed-timer-display').textContent = '00:00:00';
                 document.getElementById('bed-net-timer-display').textContent = '00:00:00';
-                document.getElementById('bed-interval-span').textContent = isRunningWithoutBed ? 'Sem leito/admissão ativo • Tempo X rodando' : 'Início: --:--';
+                const resumable = isRunningWithoutBed ? lastClosedBed() : null;
+                document.getElementById('bed-interval-span').textContent = resumable
+                    ? `${resumable.tag} encerrado com ${formatHMS(unionSeconds(closedSegmentsOf(resumable)))} • toque nele para retomar`
+                    : (isRunningWithoutBed ? 'Sem leito/admissão ativo • Tempo X rodando' : 'Início: --:--');
                 document.getElementById('bed-interruption-count-span').textContent = '0 interrupções nesta parcela';
             }
 
@@ -1886,7 +1975,9 @@
 
             let bedsHtml = '';
             const bedColors = ['bg-blue-600', 'bg-indigo-600', 'bg-sky-600', 'bg-teal-600', 'bg-cyan-600'];
-            metrics.allBeds.forEach((b, idx) => {
+            const groupIds = [...new Set(metrics.allBeds.map(groupOf))];
+            metrics.allBeds.forEach(b => {
+                const idx = groupIds.indexOf(groupOf(b));
                 const leftPct = (b.startSec / total) * 100;
                 const widthPct = Math.max(1, ((b.endSec - b.startSec) / total) * 100);
                 const colorClass = bedColors[idx % bedColors.length];
@@ -1976,6 +2067,15 @@
             });
         }
 
+        function isResume(b, metrics) {
+            const group = metrics.consolidatedBeds.find(g => groupOf(g) === groupOf(b));
+            return group.segments[0].id !== b.id;
+        }
+
+        function segmentsText(group, separator) {
+            return group.segments.map(x => `${formatHMS(x.startSec)} até ${formatHMS(x.endSec)}`).join(separator);
+        }
+
         function renderTables(metrics) {
             const chronoTbody = document.getElementById('chronological-tbody');
             const combined = [];
@@ -1992,6 +2092,7 @@
                     note: b.note || '',
                     nas: b.nas || '',
                     category: b.category,
+                    isResume: isResume(b, metrics),
                     isLive: !!b.isLive
                 });
             });
@@ -2039,7 +2140,7 @@
                     return `
                         <tr class="${isBed ? 'bg-white' : 'bg-rose-50/40'} hover:bg-slate-50 transition">
                             <td class="py-3 px-3 font-mono text-xs text-slate-400">${idx + 1}</td>
-                            <td class="py-3 px-3">${typeBadge}</td>
+                            <td class="py-3 px-3">${typeBadge}${row.isResume ? ' <span class="text-[10px] font-bold text-blue-700">↻ retomada</span>' : ''}</td>
                             <td class="py-3 px-3 font-mono-timer font-bold text-slate-800">${formatHMS(row.startSec)}</td>
                             <td class="py-3 px-3 font-mono-timer font-bold text-slate-800">${formatHMS(row.endSec)}${row.isLive ? ' <span class="text-[10px] text-teal-600">(Ativo)</span>' : ''}</td>
                             <td class="py-3 px-3 font-mono-timer font-semibold text-slate-700">${formatHMS(row.grossSec)}</td>
@@ -2072,7 +2173,7 @@
             }
 
             const byBedTbody = document.getElementById('bybed-tbody');
-            if (metrics.enrichedBeds.length === 0) {
+            if (metrics.consolidatedBeds.length === 0) {
                 byBedTbody.innerHTML = `
                     <tr>
                         <td colspan="9" class="py-8 text-center text-xs text-slate-400">
@@ -2081,10 +2182,10 @@
                     </tr>
                 `;
             } else {
-                byBedTbody.innerHTML = metrics.enrichedBeds.map(b => `
+                byBedTbody.innerHTML = metrics.consolidatedBeds.map(b => `
                     <tr class="hover:bg-slate-50">
                         <td class="py-3 px-3 font-bold text-blue-700">${escapeHtml(b.tag)}</td>
-                        <td class="py-3 px-3 font-mono-timer text-xs font-semibold text-slate-700">${formatHMS(b.startSec)} até ${formatHMS(b.endSec)}</td>
+                        <td class="py-3 px-3 font-mono-timer text-xs font-semibold text-slate-700">${segmentsText(b, '<br>')}</td>
                         <td class="py-3 px-3 font-mono-timer font-bold text-slate-800">${formatHMS(b.grossSec)}</td>
                         <td class="py-3 px-3 font-mono text-xs font-bold ${b.intCount > 0 ? 'text-rose-600' : 'text-slate-400'}">${b.intCount}</td>
                         <td class="py-3 px-3 font-mono-timer font-semibold text-rose-600">${formatHMS(b.intSec)}</td>
@@ -2127,7 +2228,7 @@
             const meta = getCurrentMetadata();
 
             const combined = [];
-            metrics.allBeds.forEach(b => combined.push({ type: 'bed', start: b.startSec, end: b.endSec, tag: b.tag, note: b.note, nas: b.nas }));
+            metrics.allBeds.forEach(b => combined.push({ type: 'bed', start: b.startSec, end: b.endSec, tag: b.tag + (isResume(b, metrics) ? ' (retomada)' : ''), note: b.note, nas: b.nas }));
             metrics.allInterruptions.forEach(i => combined.push({ type: 'int', start: i.startSec, end: i.endSec, tag: i.tag, note: i.note }));
             combined.sort((a, b) => a.start - b.start);
 
@@ -2159,6 +2260,13 @@
                 });
             }
 
+            const resumed = metrics.consolidatedBeds.filter(g => g.segments.length > 1);
+            if (resumed.length > 0) {
+                lines.push(`------------------------------------------------------------------------`);
+                lines.push(`Leitos/admissões retomados (tempo somado):`);
+                resumed.forEach(g => lines.push(`  • ${g.tag}: ${formatHMS(g.grossSec)} bruto | ${formatHMS(g.netSec)} útil (${segmentsText(g, ' + ')})`));
+            }
+
             document.getElementById('text-report-preview').textContent = lines.join('\n');
         }
 
@@ -2169,11 +2277,11 @@
             const meta = getCurrentMetadata();
             const metrics = computeMetrics();
 
-            const avgParcelGross = metrics.enrichedBeds.length > 0
-                ? Math.round(metrics.totalInParcelsGrossSec / metrics.enrichedBeds.length)
+            const avgParcelGross = metrics.consolidatedBeds.length > 0
+                ? Math.round(metrics.totalInParcelsGrossSec / metrics.consolidatedBeds.length)
                 : 0;
-            const avgParcelNet = metrics.enrichedBeds.length > 0
-                ? Math.round(metrics.totalInParcelsNetSec / metrics.enrichedBeds.length)
+            const avgParcelNet = metrics.consolidatedBeds.length > 0
+                ? Math.round(metrics.totalInParcelsNetSec / metrics.consolidatedBeds.length)
                 : 0;
             const avgIntDuration = metrics.allInterruptions.length > 0
                 ? Math.round(metrics.totalZ / metrics.allInterruptions.length)
@@ -2217,7 +2325,7 @@
                 { type: 'blank', values: ['', '', '', ''] },
 
                 { type: 'section', values: ['BLOCO D — DISTRIBUIÇÃO ENTRE LEITOS, ADMISSÕES E INTERVALOS', 'TEMPO (hh:mm:ss)', 'DETALHAMENTO / MÉDIA', 'DE ONDE VEIO ESTE DADO (EXPLICAÇÃO)'] },
-                { type: 'data', values: ['Total de Parcelas Registradas (Leitos + Admissões)', `${metrics.enrichedBeds.length} parcela(s)`, `Bruto: ${formatHMS(metrics.totalInParcelsGrossSec)} | Útil: ${formatHMS(metrics.totalInParcelsNetSec)}`, 'Soma de todos os blocos cronometrados no módulo "Cronômetro Individual por Leito / Admissão".'] },
+                { type: 'data', values: ['Total de Parcelas Registradas (Leitos + Admissões)', `${metrics.consolidatedBeds.length} parcela(s)`, `Bruto: ${formatHMS(metrics.totalInParcelsGrossSec)} | Útil: ${formatHMS(metrics.totalInParcelsNetSec)}`, 'Soma de todos os blocos cronometrados no módulo "Cronômetro Individual por Leito / Admissão".'] },
                 { type: 'data', values: ['Média Geral por Parcela (Bruto vs. Útil)', `Útil: ${formatHMS(avgParcelNet)}`, `Bruto: ${formatHMS(avgParcelGross)} por parcela`, 'Tempo médio gasto em cada leito ou admissão avaliado.'] },
                 { type: 'data', values: ['Parcelas de Leitos (Passagem de Leito)', `${metrics.bedsOnlyCount} leito(s)`, `Bruto: ${formatHMS(metrics.bedsOnlyGrossSec)} | Útil: ${formatHMS(metrics.bedsOnlyNetSec)}`, 'Soma apenas das parcelas identificadas como "Leito".'] },
                 { type: 'data', values: ['Parcelas de Admissões', `${metrics.admissionsOnlyCount} admissão(ões)`, `Bruto: ${formatHMS(metrics.admissionsOnlyGrossSec)} | Útil: ${formatHMS(metrics.admissionsOnlyNetSec)}`, 'Soma apenas das parcelas identificadas como "Admissão".'] },
@@ -2233,7 +2341,7 @@
                     grossSec: b.grossSec,
                     netSec: b.netSec,
                     tag: b.tag,
-                    context: b.category === 'Admissão' ? 'Parcela de Admissão de Paciente' : 'Parcela de Passagem de Leito',
+                    context: (b.category === 'Admissão' ? 'Parcela de Admissão de Paciente' : 'Parcela de Passagem de Leito') + (isResume(b, metrics) ? ' (retomada)' : ''),
                     nas: nasNumber(b.nas),
                     note: b.note || ''
                 });
@@ -2309,10 +2417,12 @@
                 '% Tempo Útil na Parcela',
                 'NAS',
                 'Observação do Paciente',
-                'Detalhamento das Interrupções Nesta Parcela'
+                'Detalhamento das Interrupções Nesta Parcela',
+                'Qtd. de Trechos',
+                'Trechos Somados (início até fim)'
             ];
 
-            const sheet3Data = metrics.enrichedBeds.map((b, idx) => {
+            const sheet3Data = metrics.consolidatedBeds.map((b, idx) => {
                 const pctParcelUseful = b.grossSec > 0 ? `${String(((b.netSec / b.grossSec) * 100).toFixed(1)).replace('.', ',')}%` : '100%';
                 return [
                     idx + 1,
@@ -2330,7 +2440,9 @@
                     pctParcelUseful,
                     nasNumber(b.nas),
                     b.note || '-',
-                    b.intDetails.length > 0 ? b.intDetails.join(' | ') : 'Sem interrupções'
+                    b.intDetails.length > 0 ? b.intDetails.join(' | ') : 'Sem interrupções',
+                    b.segments.length,
+                    segmentsText(b, ' + ')
                 ];
             });
 
@@ -2558,7 +2670,7 @@
                 '3. COMPARATIVO CONSOLIDADO POR LEITO E ADMISSÃO (BRUTO VS. LÍQUIDO)',
                 data.sheet3Headers,
                 data.sheet3Data,
-                [9, 14, 22, 18, 18, 22, 17, 20, 28, 20, 28, 17, 20, 10, 32, 60],
+                [9, 14, 22, 18, 18, 22, 17, 20, 28, 20, 28, 17, 20, 10, 32, 60, 16, 48],
                 (row, idx) => (idx % 2 === 0 ? 'FFFFFF' : 'F0FDF4')
             );
             XLSX.utils.book_append_sheet(wb, ws3, '3. Por Leito e Admissao');
@@ -2659,6 +2771,7 @@
                 }
             }
             item[field] = newValue;
+            if (recordType === 'bed') syncGroupField(item, field);
             // mantém as caixas do painel iguais ao que foi editado na tabela
             if (item === appState.activeBed) {
                 document.getElementById('current-bed-nas').value = item.nas || '';
